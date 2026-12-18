@@ -38,7 +38,9 @@ def run_config(
     n_boot: int = 10_000,
 ) -> tuple[dict, dict]:
     """Returns (evaluate report, backtest summary). Training is untouched by drop_years."""
-    panel = build_panel(cutoff_days, max_lag_periods, fundamentals=funds, freight=freight)
+    panel = build_panel(
+        cutoff_days, max_lag_periods, fundamentals=funds, freight=freight, prices=prices
+    )
     if leave_out:
         panel = panel[panel["carrier"] != leave_out]
         prices = prices[prices["carrier"] != leave_out]

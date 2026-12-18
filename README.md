@@ -117,7 +117,7 @@ make test
 
 Every parameter below was fixed before results were seen and is logged with its reason in [docs/decisions.md](docs/decisions.md). The git history shows the order: the parameter commits land before the first model run.
 
-**Point-in-time rule.** Features join on publication date, never observation date. Freight values come from ALFRED first-release vintages (series `PCU483111483111`, from 2015-04), so later revisions can't leak in. The forecast cutoff is 5 trading days before each carrier's results date. Cutoff, lags and freight series are in [decisions](docs/decisions.md).
+**Point-in-time rule.** Features join on publication date, never observation date. Freight values come from ALFRED first-release vintages (series `PCU483111483111`, from 2015-04), so later revisions can't leak in. The forecast cutoff is 5 trading days before each carrier's results date, counted on its listing's own exchange calendar. Cutoff, lags and freight series are in [decisions](docs/decisions.md).
 
 **Carriers and sample.** COSCO from 2018 Q3, Hapag-Lloyd, Maersk from 2020 Q4 and ZIM. HMM is excluded because its quarterly volume could not be obtained from its own filings. A carrier-quarter is nowcast only after 8 earlier quarters of that carrier are available, so all models cover the same quarters. Excluded carriers and the reasons are in [decisions](docs/decisions.md).
 

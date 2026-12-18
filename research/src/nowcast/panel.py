@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from nowcast import freight as freight_data
@@ -9,7 +10,9 @@ from nowcast import fundamentals as fundamentals_data
 from nowcast import market
 from nowcast.schemas import validate_panel
 
-__all__ = ["build_panel"]
+__all__ = ["build_panel", "trading_cutoff"]
+
+RAW_DIR = Path("research/data/raw")
 
 # docs/decisions.md: "COSCO enters the rate-per-TEU model from 2018 Q3 onward."
 MODEL_START = {"cosco": "2018-09-30"}
@@ -21,12 +24,16 @@ def build_panel(
     *,
     fundamentals: pd.DataFrame | None = None,
     freight: pd.DataFrame | None = None,
+    prices: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    """Rows keep only freight observations published on or before report_date - cutoff_days."""
-    if fundamentals is None:
-        fundamentals = fundamentals_data.load_fundamentals(
-            market.load_fx(Path("research/data/raw"))
-        )
+    """Rows keep only freight observations published by the cutoff, cutoff_days trading days
+    before report_date on the carrier's own exchange (see trading_cutoff)."""
+    if fundamentals is None or prices is None:
+        fx = market.load_fx(RAW_DIR)
+        if fundamentals is None:
+            fundamentals = fundamentals_data.load_fundamentals(fx)
+        if prices is None:
+            prices = market.load_prices(RAW_DIR, fx)
     if freight is None:
         freight = freight_data.load_freight()
     freight = freight[freight["index_id"] == freight_data.DEFAULT_SERIES[0]]
@@ -36,8 +43,7 @@ def build_panel(
     for carrier, start in MODEL_START.items():
         df = df[(df["carrier"] != carrier) | (df["fiscal_period_end"] >= start)]
     df = df[["carrier", "fiscal_period_end", "report_date", "revenue_usd", "volume_teu"]].copy()
-    # ponytail: weekdays only, exchange holidays are ignored
-    df["cutoff_date"] = df["report_date"] - pd.offsets.BDay(cutoff_days)
+    df["cutoff_date"] = trading_cutoff(df, cutoff_days, prices)
     df["rate_per_teu_usd"] = df["revenue_usd"] / df["volume_teu"]
 
     lags = []
@@ -60,6 +66,26 @@ def build_panel(
         *lag_columns,
     ]
     return validate_panel(df[columns].reset_index(drop=True))
+
+
+def trading_cutoff(rows: pd.DataFrame, cutoff_days: int, prices: pd.DataFrame) -> pd.Series:
+    """The cutoff_days-th trading day before each row's report_date, on its carrier's exchange.
+
+    A listing's trading days are the dates it has a close in `prices`, so exchange holidays are
+    skipped without a calendar dependency. Where that history doesn't cover the window (before
+    the listing, or a report after the last fetched close), weekdays stand in.
+    """
+    cutoff = rows["report_date"] - pd.offsets.BDay(cutoff_days)
+    for carrier, group in rows.groupby("carrier"):
+        days = np.sort(prices.loc[prices["carrier"] == carrier, "date"].unique())
+        if len(days) == 0:
+            continue
+        days = days.astype("datetime64[ns]")
+        report = group["report_date"].to_numpy(dtype="datetime64[ns]")
+        before = np.searchsorted(days, report, side="left")  # trading days strictly before
+        covered = (before >= cutoff_days) & (days[-1] >= report)
+        cutoff.loc[group.index[covered]] = days[before[covered] - cutoff_days]
+    return cutoff
 
 
 if __name__ == "__main__":
