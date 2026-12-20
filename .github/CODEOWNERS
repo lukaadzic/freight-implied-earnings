@@ -1,0 +1,14 @@
+/.github/ @lukaadzic
+/.claude/ @lukaadzic
+/scripts/check.sh @lukaadzic
+/REVIEW.md @lukaadzic
+/pyproject.toml @lukaadzic
+/uv.lock @lukaadzic
+/dashboard/package.json @lukaadzic
+/dashboard/bun.lock @lukaadzic
+/dashboard/tsconfig.json @lukaadzic
+/research/tests/ @lukaadzic
+/research/src/nowcast/panel.py @lukaadzic
+/research/src/nowcast/freight.py @lukaadzic
+/research/src/nowcast/model.py @lukaadzic
+/research/data/fundamentals/ @lukaadzic
