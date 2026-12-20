@@ -13,5 +13,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: make lint
-      - run: make test
+      - uses: oven-sh/setup-bun@v2
+      - run: bash scripts/check.sh
