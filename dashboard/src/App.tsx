@@ -40,6 +40,24 @@ const SERIES_NAME: Record<Model, string> = {
 
 const lowest = (values: number[]) => Math.min(...values);
 
+/** Lead or lag, in quarters, where the pooled index-to-carrier correlation peaks. */
+const pooledPeak = (d: Data) => {
+  const pooled = d.mechanism.lead_lag.by_k.pooled;
+  return Number(
+    Object.keys(pooled).reduce((x, y) => (pooled[y].corr > pooled[x].corr ? y : x)),
+  );
+};
+
+const quarters = (n: number) => (n === 1 ? "a quarter" : `${n} quarters`);
+
+/** The headline is the lead-lag finding, worded from the data so it can't drift from it. */
+const headline = (k: number) =>
+  k < 0
+    ? `The freight index runs ${quarters(-k)} behind the carriers.`
+    : k > 0
+      ? `The freight index leads the carriers by ${quarters(k)}.`
+      : "The freight index moves with the carriers.";
+
 /* ---------- opening ---------- */
 
 function Argument({ d }: { d: Data }) {
@@ -47,11 +65,8 @@ function Argument({ d }: { d: Data }) {
   const m = (k: Model) => rev.models[k].pooled.mape;
   const dm = rev.dm.naive.pooled;
   const bt = d.backtest;
-  const pooled = d.mechanism.lead_lag.by_k.pooled;
-  const peak = Object.keys(pooled).reduce((x, y) =>
-    pooled[y].corr > pooled[x].corr ? y : x,
-  );
-  const p = pooled[peak];
+  const peak = pooledPeak(d);
+  const p = d.mechanism.lead_lag.by_k.pooled[peak];
   return (
     <div className="argument">
       <p>
@@ -615,7 +630,8 @@ export function App() {
   return (
     <>
       <header>
-        <h1>Freight-implied earnings</h1>
+        <p className="kicker">Freight-implied earnings</p>
+        <h1>{headline(pooledPeak(data))}</h1>
         <p className="lede">
           A public freight index should tell you what Maersk, Hapag-Lloyd, COSCO
           and ZIM are about to report. Point in time, it does{" "}

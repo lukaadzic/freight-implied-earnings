@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { month } from "./format";
 
 export type SeriesKind = "actual" | "dl" | "naive" | "seasonal";
 
@@ -18,130 +19,111 @@ interface Props {
   suffix?: string;
 }
 
-const HEIGHT = 320;
+const PAD = { l: 64, r: 8, t: 12, b: 32 };
 
-/** Re-render charts when the OS switches between light and dark. */
-function useSchemeVersion() {
-  const [version, setVersion] = useState(0);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const bump = () => setVersion((v) => v + 1);
-    mq.addEventListener("change", bump);
-    return () => mq.removeEventListener("change", bump);
-  }, []);
-  return version;
+const time = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+
+/** Round tick step: 1, 2 or 5 times a power of ten, about four ticks over the range. */
+function ticks(lo: number, hi: number) {
+  const raw = (hi - lo) / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(v);
+  return out;
 }
 
-const token = (style: CSSStyleDeclaration, name: string) =>
-  style.getPropertyValue(name).trim();
-
-export function Chart({
-  series,
-  label,
-  divisor = 1,
-  prefix = "",
-  suffix = "",
-}: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const scheme = useSchemeVersion();
-
+export function Chart({ series, label, divisor = 1, prefix = "", suffix = "" }: Props) {
+  const [hover, setHover] = useState<string | null>(null);
+  // Draw in real pixels so text and stroke stay the same size on any screen.
+  const ref = useRef<SVGSVGElement>(null);
+  const [W, setW] = useState(1000);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let cancelled = false;
-
-    // Plotly is large; load it after the text and tables have rendered.
-    import("plotly.js-basic-dist-min").then(({ default: Plotly }) => {
-      if (cancelled) return;
-      const css = getComputedStyle(document.documentElement);
-      const colour: Record<SeriesKind, string> = {
-        actual: token(css, "--actual"),
-        dl: token(css, "--accent"),
-        naive: token(css, "--base"),
-        seasonal: token(css, "--base"),
-      };
-      const line: Record<SeriesKind, object> = {
-        actual: { color: colour.actual, width: 2 },
-        dl: { color: colour.dl, width: 2 },
-        naive: { color: colour.naive, width: 1.5 },
-        seasonal: { color: colour.seasonal, width: 1.5, dash: "dot" },
-      };
-      const traces = series.map((s) => ({
-        type: "scatter",
-        mode: s.kind === "actual" ? "lines" : "lines+markers",
-        name: s.name,
-        x: s.x,
-        y: s.y.map((v) => v / divisor),
-        line: line[s.kind],
-        marker: { size: 5, color: colour[s.kind] },
-        hovertemplate: `${prefix}%{y:,.1f}${suffix}`,
-      }));
-      const axis = {
-        gridcolor: token(css, "--grid"),
-        gridwidth: 1,
-        linecolor: token(css, "--rule"),
-        zeroline: false,
-        tickfont: { color: token(css, "--muted") },
-        fixedrange: true,
-      };
-      const layout = {
-        height: HEIGHT,
-        margin: { l: 56, r: 8, t: 8, b: 72 },
-        paper_bgcolor: "rgba(0,0,0,0)",
-        plot_bgcolor: "rgba(0,0,0,0)",
-        font: {
-          family: token(css, "--font"),
-          size: 12,
-          color: token(css, "--muted"),
-        },
-        xaxis: { ...axis, type: "date", showgrid: false, tickformat: "%Y" },
-        yaxis: {
-          ...axis,
-          tickprefix: prefix,
-          ticksuffix: suffix,
-          tickformat: ",.0f",
-        },
-        legend: {
-          orientation: "h",
-          x: 0,
-          y: -0.18,
-          yanchor: "top",
-          font: { color: token(css, "--fg") },
-        },
-        hovermode: "x unified",
-        hoverlabel: {
-          bgcolor: token(css, "--bg"),
-          bordercolor: token(css, "--rule"),
-          font: { color: token(css, "--fg"), size: 12 },
-        },
-      };
-      Plotly.react(el, traces, layout, {
-        displayModeBar: false,
-        displaylogo: false,
-        responsive: true,
-        staticPlot: false,
-      });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [series, divisor, prefix, suffix, scheme]);
-
-  useEffect(() => {
-    const el = ref.current;
-    return () => {
-      if (el) import("plotly.js-basic-dist-min").then((m) => m.default.purge(el));
-    };
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.observe(ref.current!);
+    return () => ro.disconnect();
   }, []);
+  const H = W < 600 ? 240 : 300;
+
+  const pts = series.map((s) => s.x.map((d, i) => ({ d, t: time(d), v: s.y[i] / divisor })));
+  const all = pts.flat();
+  const t0 = Math.min(...all.map((p) => p.t));
+  const t1 = Math.max(...all.map((p) => p.t));
+  const v0 = Math.min(...all.map((p) => p.v));
+  const v1 = Math.max(...all.map((p) => p.v));
+  const pad = (v1 - v0) * 0.06;
+  const lo = v0 - pad;
+  const hi = v1 + pad;
+
+  const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r);
+  const y = (v: number) => PAD.t + ((hi - v) / (hi - lo)) * (H - PAD.t - PAD.b);
+  const fmt = (v: number) =>
+    prefix +
+    v.toLocaleString("en-US", { maximumFractionDigits: divisor > 1 ? 1 : 0 }) +
+    suffix;
+
+  const years: number[] = [];
+  const every = W < 600 ? 2 : 1;
+  for (let yr = new Date(t0).getUTCFullYear() + 1; Date.UTC(yr, 0, 1) <= t1; yr += every) years.push(yr);
+  const dates = [...new Set(all.map((p) => p.d))].sort();
+
+  const onMove = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const vx = ((e.clientX - r.left) / r.width) * W;
+    setHover(dates.reduce((a, b) => (Math.abs(x(time(b)) - vx) < Math.abs(x(time(a)) - vx) ? b : a)));
+  };
+  const at = (i: number) => (hover ? pts[i].find((p) => p.d === hover) : undefined);
 
   return (
-    <div
-      ref={ref}
-      className="chart"
-      role="img"
-      aria-label={label}
-      style={{ height: HEIGHT }}
-    />
+    <div className="chart">
+      <div className="legend" aria-hidden="true">
+        {series.map((s, i) => {
+          const p = at(i);
+          return (
+            <span key={s.kind} className={`key ${s.kind}`}>
+              {s.name}
+              {hover && <b>{p ? fmt(p.v) : "–"}</b>}
+            </span>
+          );
+        })}
+        {hover && <span className="when">{month(hover)}</span>}
+      </div>
+      <svg
+        ref={ref}
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={label}
+        onPointerMove={onMove}
+        onPointerLeave={() => setHover(null)}
+      >
+        {ticks(lo, hi).map((v) => (
+          <g key={v}>
+            <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} />
+            <text className="axis" x={PAD.l - 10} y={y(v) + 4} textAnchor="end">
+              {fmt(v)}
+            </text>
+          </g>
+        ))}
+        {years.map((yr) => (
+          <text key={yr} className="axis" x={x(Date.UTC(yr, 0, 1))} y={H - 8} textAnchor="middle">
+            {yr}
+          </text>
+        ))}
+        {hover && (
+          <line className="cursor" x1={x(time(hover))} x2={x(time(hover))} y1={PAD.t} y2={H - PAD.b} />
+        )}
+        {series.map((s, i) => (
+          <path
+            key={s.kind}
+            className={`line ${s.kind}`}
+            d={pts[i].map((p, j) => `${j ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("")}
+          />
+        ))}
+        {series.map((s, i) => {
+          const p = at(i);
+          return p && <circle key={s.kind} className={`dot ${s.kind}`} cx={x(p.t)} cy={y(p.v)} r={3.5} />;
+        })}
+      </svg>
+    </div>
   );
 }
