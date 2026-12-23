@@ -157,6 +157,8 @@ Across all 11 configurations, `dl` is less accurate than naive in every one, wit
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). There are three ways in: add a carrier, add a freight index, or add a robustness check.
 
+Want somewhere to start? Issues labeled [good first issue](https://github.com/lukaadzic/freight-implied-earnings/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are the easiest way in, and [help wanted](https://github.com/lukaadzic/freight-implied-earnings/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) are the bigger open questions. Comment on one before you start so two people don't build the same thing.
+
 ## Author
 
 Built by Luka Adzic. More work on [GitHub](https://github.com/lukaadzic).
