@@ -130,11 +130,12 @@ def dl_chg(
         index=panel.index,
     )
     log_rate = np.log(panel["rate_per_teu_usd"])
+    carriers, report_dates = panel["carrier"].to_numpy(), panel["report_date"].to_numpy()
     rows = []
     for t, row in panel.iterrows():
-        known = _information_set(panel, row["carrier"], row["cutoff_date"]).sort_values(
-            "fiscal_period_end"
-        )
+        known = panel.iloc[
+            _information_set(carriers, report_dates, row["carrier"], row["cutoff_date"])
+        ].sort_values("fiscal_period_end")
         year_ago = known[
             known["fiscal_period_end"] == row["fiscal_period_end"] - pd.DateOffset(years=1)
         ]

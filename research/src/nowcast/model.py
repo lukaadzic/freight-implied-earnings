@@ -12,9 +12,12 @@ __all__ = ["fit_predict"]
 GROUP = 3  # monthly lags averaged into one feature, about one quarter
 
 
-def _information_set(panel: pd.DataFrame, carrier: str, cutoff: pd.Timestamp) -> pd.DataFrame:
-    """Rows of the carrier already reported by the cutoff: the only data a model may see."""
-    return panel[(panel["carrier"] == carrier) & (panel["report_date"] <= cutoff)]
+def _information_set(
+    carriers: np.ndarray, report_dates: np.ndarray, carrier: str, cutoff: np.datetime64
+) -> np.ndarray:
+    """Positions of the carrier's rows already reported by the cutoff: the only data a model
+    may see."""
+    return np.flatnonzero((carriers == carrier) & (report_dates <= cutoff))
 
 
 def _ridge_predict(x: np.ndarray, y: np.ndarray, x_new: np.ndarray, alpha: float) -> float:
@@ -31,40 +34,44 @@ def fit_predict(
     lag_columns = [c for c in panel.columns if c.startswith("freight_lag_")]
     if len(lag_columns) % GROUP:
         raise ValueError(f"max_lag_periods must be a multiple of {GROUP}, got {len(lag_columns)}")
-    features = pd.DataFrame(
-        panel[lag_columns].to_numpy().reshape(len(panel), -1, GROUP).mean(axis=2),
-        index=panel.index,
-    )
+    features = panel[lag_columns].to_numpy().reshape(len(panel), -1, GROUP).mean(axis=2)
+    # Plain arrays, by position: robustness.py runs this 211 times and pandas row lookups
+    # dominated the run.
+    carriers = panel["carrier"].to_numpy()
+    report_dates = panel["report_date"].to_numpy()
+    cutoffs = panel["cutoff_date"].to_numpy()
+    period_ends = panel["fiscal_period_end"]
+    ends = period_ends.to_numpy()
+    year_ago_ends = (period_ends - pd.DateOffset(years=1)).to_numpy()
+    rate = panel["rate_per_teu_usd"].to_numpy()
+    revenue_usd = panel["revenue_usd"].to_numpy()
+    volume = panel["volume_teu"].to_numpy()
 
     rows = []
-    for t, row in panel.iterrows():
-        known = _information_set(panel, row["carrier"], row["cutoff_date"])
-        year_ago = known[
-            known["fiscal_period_end"] == row["fiscal_period_end"] - pd.DateOffset(years=1)
-        ]
-        if len(known) < min_train_quarters or year_ago.empty:
+    for t in range(len(panel)):
+        known = _information_set(carriers, report_dates, carriers[t], cutoffs[t])
+        year_ago = known[ends[known] == year_ago_ends[t]]
+        if len(known) < min_train_quarters or len(year_ago) == 0:
             continue
-        seasonal = year_ago.iloc[0]
-        latest = known.loc[known["fiscal_period_end"].idxmax()]
-        dl_rate = _ridge_predict(
-            features.loc[known.index].to_numpy(),
-            known["rate_per_teu_usd"].to_numpy(),
-            features.loc[t].to_numpy(),
-            alpha,
-        )
-        for model, rate, revenue in [
-            ("naive", latest["rate_per_teu_usd"], latest["revenue_usd"]),
-            ("seasonal", seasonal["rate_per_teu_usd"], seasonal["revenue_usd"]),
-            ("dl", dl_rate, dl_rate * seasonal["volume_teu"]),
+        seasonal = year_ago[0]
+        latest = known[np.argmax(ends[known])]
+        # Column-major like the pandas frames this replaced, so BLAS sums in the same order
+        # and the published numbers stay bit-for-bit.
+        x = np.asfortranarray(features[known])
+        dl_rate = _ridge_predict(x, rate[known], features[t], alpha)
+        for model, rate_pred, revenue in [
+            ("naive", rate[latest], revenue_usd[latest]),
+            ("seasonal", rate[seasonal], revenue_usd[seasonal]),
+            ("dl", dl_rate, dl_rate * volume[seasonal]),
         ]:
             rows.append(
                 {
-                    "carrier": row["carrier"],
-                    "fiscal_period_end": row["fiscal_period_end"],
-                    "cutoff_date": row["cutoff_date"],
+                    "carrier": carriers[t],
+                    "fiscal_period_end": ends[t],
+                    "cutoff_date": cutoffs[t],
                     "model": model,
                     "revenue_pred_usd": revenue,
-                    "rate_per_teu_pred_usd": rate,
+                    "rate_per_teu_pred_usd": rate_pred,
                 }
             )
     return validate_nowcasts(
