@@ -20,16 +20,16 @@ N_BOOT = 2000
 SEED = 0
 LEFT, RIGHT = 0.07, 0.86  # axes margins as figure fractions
 
-# Only the nowcast (dl) series gets the accent. The dark teal is a lighter step of the same hue,
-# since #0F766E is too dim as text on #0D1117.
+# Only the nowcast (dl) series gets the accent, the same signal orange as the dashboard. The dark
+# orange is a lighter step of the same hue, since #C2410C is too dim as text on #0D1117.
 THEMES = {
     "light": dict(
-        bg="#FFFFFF", ink="#111827", muted="#6B7280", grid="#E5E7EB", accent="#0F766E",
-        seasonal="#9CA3AF", naive="#6B7280", band="#D1D5DB",
+        bg="#FFFFFF", ink="#17150F", muted="#7A756B", grid="#E6E1D5", accent="#C2410C",
+        seasonal="#A29C8F", naive="#7A756B", band="#D8D2C4",
     ),
     "dark": dict(
-        bg="#0D1117", ink="#F3F4F6", muted="#9CA3AF", grid="#242B33", accent="#2DD4BF",
-        seasonal="#6B7280", naive="#9CA3AF", band="#374151",
+        bg="#0D1117", ink="#EBE6DA", muted="#8B8579", grid="#2C2A24", accent="#F97341",
+        seasonal="#6B665C", naive="#8B8579", band="#3D3A33",
     ),
 }  # fmt: skip
 NAMES = {"cosco": "COSCO", "hapag-lloyd": "Hapag-Lloyd", "maersk": "Maersk", "zim": "ZIM"}
