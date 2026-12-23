@@ -67,6 +67,15 @@ function Argument({ d }: { d: Data }) {
   const bt = d.backtest;
   const peak = pooledPeak(d);
   const p = d.mechanism.lead_lag.by_k.pooled[peak];
+  const n = Math.abs(peak);
+  const span = `${n} quarter${n === 1 ? "" : "s"}`;
+  // Same sign logic as the headline, so the two never contradict each other.
+  const [verb, when] =
+    peak < 0
+      ? ["trails", `${span} earlier`]
+      : peak > 0
+        ? ["leads", `${span} later`]
+        : ["moves with them", "in the same quarter"];
   return (
     <div className="argument">
       <p>
@@ -75,9 +84,8 @@ function Argument({ d }: { d: Data }) {
         (Diebold-Mariano {pText(dm.p_value)}, {dm.n} quarters).
       </p>
       <p>
-        <strong>Because the index trails.</strong> Across all carriers, its
-        changes match what carriers reported {Math.abs(Number(peak))} quarter
-        earlier best: r = {num(p.corr, 2)}, 95% interval {num(p.low, 2)} to{" "}
+        <strong>Because the index {verb}.</strong> Across all carriers, its
+        changes match what carriers reported {when} best: r = {num(p.corr, 2)}, 95% interval {num(p.low, 2)} to{" "}
         {num(p.high, 2)}.
       </p>
       <p>
