@@ -1,15 +1,15 @@
 {
   "configs": [
     {
-      "boot_high": 0.021264382464439235,
-      "boot_low": -0.010814181021545466,
+      "boot_high": 0.021214251779496575,
+      "boot_low": -0.010944587660788386,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 2.607673240797808e-05,
       "dm_p_dl_vs_seasonal": 0.6101790645620635,
       "group": "headline",
       "hit_rate": 0.5232558139534884,
       "max_lag_periods": 6,
-      "mean_net_ret": 0.0039843964627750235,
+      "mean_net_ret": 0.0038903848673345763,
       "n_quarters": 37,
       "n_trades": 86,
       "name": "headline",
@@ -23,18 +23,18 @@
         "naive": 13.76625468585903,
         "seasonal": 39.61860533748068
       },
-      "t_stat_net_ret": 0.4868485814120149
+      "t_stat_net_ret": 0.4742188302553874
     },
     {
-      "boot_high": 0.0017603987455030291,
-      "boot_low": -0.018452113257801467,
+      "boot_high": 0.0017603986623815743,
+      "boot_low": -0.018452130214704408,
       "cutoff_days": 1,
       "dm_p_dl_vs_naive": 3.109307014778153e-05,
       "dm_p_dl_vs_seasonal": 0.5944238562693253,
       "group": "cutoff",
       "hit_rate": 0.4069767441860465,
       "max_lag_periods": 6,
-      "mean_net_ret": -0.008518165339099465,
+      "mean_net_ret": -0.008518168395491051,
       "n_quarters": 37,
       "n_trades": 86,
       "name": "cutoff_1",
@@ -48,18 +48,18 @@
         "naive": 13.76625468585903,
         "seasonal": 39.61860533748068
       },
-      "t_stat_net_ret": -1.639337538289779
+      "t_stat_net_ret": -1.6393376694377684
     },
     {
-      "boot_high": 0.024369368197457244,
-      "boot_low": -0.0029521830375218985,
+      "boot_high": 0.024229495548639332,
+      "boot_low": -0.0033884513321872406,
       "cutoff_days": 2,
       "dm_p_dl_vs_naive": 2.9304713654087796e-05,
       "dm_p_dl_vs_seasonal": 0.5921744792096768,
       "group": "cutoff",
-      "hit_rate": 0.5116279069767442,
+      "hit_rate": 0.5,
       "max_lag_periods": 6,
-      "mean_net_ret": 0.009732186614316546,
+      "mean_net_ret": 0.009383338597727508,
       "n_quarters": 37,
       "n_trades": 86,
       "name": "cutoff_2",
@@ -73,43 +73,43 @@
         "naive": 13.76625468585903,
         "seasonal": 39.61860533748068
       },
-      "t_stat_net_ret": 1.3876971456925344
+      "t_stat_net_ret": 1.3235005598114797
     },
     {
-      "boot_high": 0.017894905721634772,
-      "boot_low": -0.020973927234064094,
+      "boot_high": 0.016548641914389088,
+      "boot_low": -0.021924717030458625,
       "cutoff_days": 10,
-      "dm_p_dl_vs_naive": 2.312176428198754e-05,
-      "dm_p_dl_vs_seasonal": 0.6371692291698642,
+      "dm_p_dl_vs_naive": 2.5608189852442706e-05,
+      "dm_p_dl_vs_seasonal": 0.6284429353175146,
       "group": "cutoff",
-      "hit_rate": 0.5,
+      "hit_rate": 0.5116279069767442,
       "max_lag_periods": 6,
-      "mean_net_ret": -0.0028383327716960936,
+      "mean_net_ret": -0.003911157469774067,
       "n_quarters": 37,
       "n_trades": 86,
       "name": "cutoff_10",
       "rate_mape": {
-        "dl": 35.638258981978446,
+        "dl": 35.57542672211818,
         "naive": 12.758991765701014,
         "seasonal": 37.04815712918038
       },
       "revenue_mape": {
-        "dl": 36.09078081809457,
+        "dl": 36.047838880211245,
         "naive": 13.76625468585903,
         "seasonal": 39.61860533748068
       },
-      "t_stat_net_ret": -0.2812046547575549
+      "t_stat_net_ret": -0.3923914546876891
     },
     {
-      "boot_high": 0.016747071304357524,
-      "boot_low": -0.014001312490200344,
+      "boot_high": 0.016647708896558415,
+      "boot_low": -0.014177240947337064,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 0.00011825801736979079,
       "dm_p_dl_vs_seasonal": 0.4024409137496028,
       "group": "lags",
       "hit_rate": 0.4827586206896552,
       "max_lag_periods": 3,
-      "mean_net_ret": -5.142143702290295e-05,
+      "mean_net_ret": -0.00014435371727543445,
       "n_quarters": 38,
       "n_trades": 87,
       "name": "lags_3",
@@ -123,18 +123,18 @@
         "naive": 13.764618315663856,
         "seasonal": 39.40936974699487
       },
-      "t_stat_net_ret": -0.006493512741728524
+      "t_stat_net_ret": -0.018187052134585623
     },
     {
-      "boot_high": 0.02648266673154274,
-      "boot_low": -0.004850001712192533,
+      "boot_high": 0.02646108368141326,
+      "boot_low": -0.0050160515453012405,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 1.9469764676744992e-05,
       "dm_p_dl_vs_seasonal": 0.4069301546964736,
       "group": "lags",
       "hit_rate": 0.5764705882352941,
       "max_lag_periods": 9,
-      "mean_net_ret": 0.010158457246905955,
+      "mean_net_ret": 0.010063345358394458,
       "n_quarters": 36,
       "n_trades": 85,
       "name": "lags_9",
@@ -148,18 +148,18 @@
         "naive": 13.70123233880069,
         "seasonal": 39.68005790525704
       },
-      "t_stat_net_ret": 1.252256795926341
+      "t_stat_net_ret": 1.2374051683678529
     },
     {
-      "boot_high": 0.023044153153167435,
-      "boot_low": -0.015565285225413556,
+      "boot_high": 0.022999671684022362,
+      "boot_low": -0.01572451539928861,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 0.00022878339468653905,
       "dm_p_dl_vs_seasonal": 0.5382321899255658,
       "group": "sample",
       "hit_rate": 0.5076923076923077,
       "max_lag_periods": 6,
-      "mean_net_ret": 0.002192005067833711,
+      "mean_net_ret": 0.0020676282182744477,
       "n_quarters": 25,
       "n_trades": 65,
       "name": "ex_2020_2022",
@@ -173,18 +173,18 @@
         "naive": 13.22364800590749,
         "seasonal": 41.93402378284875
       },
-      "t_stat_net_ret": 0.21824337233503782
+      "t_stat_net_ret": 0.2053045167545813
     },
     {
-      "boot_high": 0.026870280900440868,
-      "boot_low": -0.01414038039115262,
+      "boot_high": 0.02687029673920102,
+      "boot_low": -0.01414040892841957,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 9.729229120733548e-06,
       "dm_p_dl_vs_seasonal": 0.2442062333457453,
       "group": "leave_out",
       "hit_rate": 0.609375,
       "max_lag_periods": 6,
-      "mean_net_ret": 0.004993385322043599,
+      "mean_net_ret": 0.0049933782645393415,
       "n_quarters": 37,
       "n_trades": 64,
       "name": "leave_out_cosco",
@@ -198,18 +198,18 @@
         "naive": 13.347117719749113,
         "seasonal": 37.35637733049707
       },
-      "t_stat_net_ret": 0.4697715037449411
+      "t_stat_net_ret": 0.46977077191873934
     },
     {
-      "boot_high": 0.010900291423923318,
-      "boot_low": -0.023943156532292693,
+      "boot_high": 0.010648167219949366,
+      "boot_low": -0.024425099885503728,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 0.0019534898988037026,
       "dm_p_dl_vs_seasonal": 0.9694452527439525,
       "group": "leave_out",
       "hit_rate": 0.4,
       "max_lag_periods": 6,
-      "mean_net_ret": -0.0074013569450504905,
+      "mean_net_ret": -0.0076604046192169095,
       "n_quarters": 22,
       "n_trades": 50,
       "name": "leave_out_hapag-lloyd",
@@ -223,18 +223,18 @@
         "naive": 16.65720424860913,
         "seasonal": 48.03309299680013
       },
-      "t_stat_net_ret": -0.811504413921322
+      "t_stat_net_ret": -0.8350440158707322
     },
     {
-      "boot_high": 0.029530761338297323,
-      "boot_low": -0.011205667172920212,
+      "boot_high": 0.029479111038254492,
+      "boot_low": -0.011269486428909542,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 9.045978775490011e-05,
       "dm_p_dl_vs_seasonal": 0.4603127123869841,
       "group": "leave_out",
       "hit_rate": 0.5857142857142857,
       "max_lag_periods": 6,
-      "mean_net_ret": 0.008106313442369676,
+      "mean_net_ret": 0.008035769929081164,
       "n_quarters": 37,
       "n_trades": 70,
       "name": "leave_out_maersk",
@@ -248,18 +248,18 @@
         "naive": 13.666791576684664,
         "seasonal": 40.46021317948951
       },
-      "t_stat_net_ret": 0.7631749364960752
+      "t_stat_net_ret": 0.7555507601821528
     },
     {
-      "boot_high": 0.026325480318553956,
-      "boot_low": -0.01049555837538121,
+      "boot_high": 0.02626715147208938,
+      "boot_low": -0.01058445987151418,
       "cutoff_days": 5,
       "dm_p_dl_vs_naive": 1.1906601318387648e-05,
       "dm_p_dl_vs_seasonal": 0.732118845995934,
       "group": "leave_out",
       "hit_rate": 0.5405405405405406,
       "max_lag_periods": 6,
-      "mean_net_ret": 0.006905723419889364,
+      "mean_net_ret": 0.006819721929283322,
       "n_quarters": 37,
       "n_trades": 74,
       "name": "leave_out_zim",
@@ -273,20 +273,20 @@
         "naive": 12.141258839722168,
         "seasonal": 34.715499804548
       },
-      "t_stat_net_ret": 0.7268706028517976
+      "t_stat_net_ret": 0.7171883725921795
     }
   ],
   "note": "out of sample, expanding window; configs fixed before results",
   "placebo": {
     "actual_dl_revenue_mape": 35.86092618874704,
     "actual_hit_rate": 0.5232558139534884,
-    "actual_mean_net_ret": 0.0039843964627750235,
+    "actual_mean_net_ret": 0.0038903848673345763,
     "dl_revenue_mape_p2_5": 25.347403573286044,
     "dl_revenue_mape_p97_5": 32.59681582440031,
     "hit_rate_p2_5": 0.5,
     "hit_rate_p97_5": 0.6165697674418605,
-    "mean_net_ret_p2_5": -0.0034403982725337698,
-    "mean_net_ret_p97_5": 0.019138262872560416,
+    "mean_net_ret_p2_5": -0.0035344130827547862,
+    "mean_net_ret_p97_5": 0.019227554072064293,
     "n_draws": 200,
     "seed": 0
   }

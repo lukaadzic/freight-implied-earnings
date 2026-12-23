@@ -15,7 +15,7 @@ This repo builds the nowcast with no look-ahead, tests it out of sample against 
 
 It doesn't work. The freight-based nowcast (`dl`) does not beat the naive baseline of repeating last quarter's figure. Pooled over 90 out-of-sample carrier-quarters its revenue MAPE is 35.9%, against 13.8% for naive. A Diebold-Mariano test over 37 quarters puts the difference at p < 0.001, in the wrong direction for `dl`. Against the same-quarter-last-year baseline, `dl` scores 35.9% to its 39.6%, but the test gives p = 0.61, so the two can't be told apart.
 
-The pre-earnings long/short trade on the nowcast surprise is not distinguishable from zero. There were 86 trades, a hit rate of 52.3% and a mean net return of 0.40% per trade after costs. The bootstrap 95% interval for that mean runs from -1.1% to 2.1%, which spans zero.
+The pre-earnings long/short trade on the nowcast surprise is not distinguishable from zero. There were 86 trades, a hit rate of 52.3% and a mean net return of 0.39% per trade after costs. The bootstrap 95% interval for that mean runs from -1.1% to 2.1%, which spans zero.
 
 One result is worth reading twice. When freight values are shuffled across months, `dl` gets more accurate: the middle 95% of 200 shuffles has revenue MAPE from 25% to 33%, against 35.9% on the real series. With uninformative inputs the model falls back to each carrier's average rate. Real freight levels pull it away from that and make it worse.
 
@@ -39,9 +39,9 @@ Backtest of the `dl` minus seasonal revenue surprise, with trades net of 25 bps 
 | --- | --- |
 | Trades | 86 |
 | Hit rate | 52.3% |
-| Mean gross return per trade | 0.90% |
-| Mean net return per trade | 0.40% |
-| t-statistic, net return | 0.49 |
+| Mean gross return per trade | 0.89% |
+| Mean net return per trade | 0.39% |
+| t-statistic, net return | 0.47 |
 | Bootstrap 95% interval, mean net return | -1.1% to 2.1% |
 
 <picture>
