@@ -46,13 +46,15 @@ def build_panel(
     df["cutoff_date"] = trading_cutoff(df, cutoff_days, prices)
     df["rate_per_teu_usd"] = df["revenue_usd"] / df["volume_teu"]
 
-    lags = []
-    for cutoff in df["cutoff_date"]:
-        known = freight[freight["pub_date"] <= cutoff].sort_values("obs_date", ascending=False)
-        newest = known["value"].head(max_lag_periods).reset_index(drop=True)
-        lags.append(newest.reindex(range(max_lag_periods)).to_numpy())  # NaN pads short history
+    newest_first = freight.sort_values("obs_date", ascending=False)
+    pub_dates = newest_first["pub_date"].to_numpy()
+    values = newest_first["value"].to_numpy(dtype=float)
+    lags = np.full((len(df), max_lag_periods), np.nan)  # NaN pads short history
+    for i, cutoff in enumerate(df["cutoff_date"].to_numpy()):
+        known = values[pub_dates <= cutoff][:max_lag_periods]
+        lags[i, : len(known)] = known
     lag_columns = [f"freight_lag_{i}" for i in range(max_lag_periods)]
-    df[lag_columns] = pd.DataFrame(lags, index=df.index, columns=lag_columns, dtype=float)
+    df[lag_columns] = pd.DataFrame(lags, index=df.index, columns=lag_columns)
 
     df = df.dropna(subset=lag_columns).sort_values(["carrier", "fiscal_period_end"])
     columns = [
