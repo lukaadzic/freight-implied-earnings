@@ -26,6 +26,7 @@ const time = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +
 /** Round tick step: 1, 2 or 5 times a power of ten, about four ticks over the range. */
 function ticks(lo: number, hi: number) {
   const raw = (hi - lo) / 4;
+  if (!(raw > 0)) return [lo];
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
   const out: number[] = [];
@@ -51,11 +52,11 @@ export function Chart({ series, label, divisor = 1, prefix = "", suffix = "" }: 
   const t1 = Math.max(...all.map((p) => p.t));
   const v0 = Math.min(...all.map((p) => p.v));
   const v1 = Math.max(...all.map((p) => p.v));
-  const pad = (v1 - v0) * 0.06;
+  const pad = (v1 - v0) * 0.06 || 1;
   const lo = v0 - pad;
   const hi = v1 + pad;
 
-  const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r);
+  const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0 || 1)) * (W - PAD.l - PAD.r);
   const y = (v: number) => PAD.t + ((hi - v) / (hi - lo)) * (H - PAD.t - PAD.b);
   const fmt = (v: number) =>
     prefix +
