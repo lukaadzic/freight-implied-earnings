@@ -16,3 +16,4 @@ dashboard/dist/
 
 .env*
 .DS_Store
+.gstack/
