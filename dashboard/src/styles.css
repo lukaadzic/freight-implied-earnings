@@ -6,7 +6,7 @@
   --bg: #f5f2ea;
   --fg: #17150f;
   --soft: #3d3a33;
-  --muted: #7a756b;
+  --muted: #706b61;
   --rule: #d8d2c4;
   --grid: #e6e1d5;
   --actual: #17150f;
@@ -40,7 +40,16 @@ body {
   font: 18px/1.6 var(--serif);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
-  font-feature-settings: "tnum" 1;
+}
+
+/* figures line up only where numbers sit in columns; prose keeps proportional ones */
+table,
+.bars,
+output,
+.axis,
+.year,
+.meta {
+  font-variant-numeric: tabular-nums;
 }
 
 #root {
@@ -51,6 +60,7 @@ body {
 
 p {
   margin: 0 0 16px;
+  text-wrap: pretty;
 }
 
 a {
@@ -187,7 +197,10 @@ h1 {
 
 .picker button,
 .tabs button {
-  padding: 4px 0;
+  /* a 44px hit area; the negative margins keep the old 32px of layout */
+  min-height: 44px;
+  margin: -8px 0 -4px;
+  padding: 10px 0 4px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -282,7 +295,7 @@ h1 {
 }
 
 .shift {
-  transition: transform 420ms var(--ease);
+  transition: transform 180ms var(--ease);
 }
 
 .control {
@@ -316,6 +329,7 @@ output {
 }
 
 .r {
+  display: inline-block;
   font-family: var(--serif);
   font-size: 1.75rem;
   letter-spacing: -0.01em;
@@ -329,6 +343,16 @@ output {
 .fit .r,
 .fit .hint {
   color: var(--accent);
+}
+
+.fit .r {
+  animation: confirm 260ms var(--ease);
+}
+
+@keyframes confirm {
+  40% {
+    transform: scale(1.08);
+  }
 }
 
 .explorer figcaption {
@@ -392,6 +416,7 @@ section {
 
 h2 {
   margin: 0;
+  text-wrap: balance;
   font-size: 1.75rem;
   font-weight: 400;
   line-height: 1.25;
@@ -427,6 +452,7 @@ dt {
 dd {
   margin: 0;
   color: var(--soft);
+  text-wrap: pretty;
 }
 
 .tabs {
@@ -588,6 +614,10 @@ footer {
   .picker button,
   .tabs button {
     transition: none;
+  }
+
+  .fit .r {
+    animation: none;
   }
 }
 

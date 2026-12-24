@@ -48,6 +48,9 @@ const pooledPeak = (d: Data) => {
   );
 };
 
+/** An interval printed as one unit, so a line break never lands inside it. */
+const between = (low: string, high: string) => `${low}\u00a0to\u00a0${high}`;
+
 const quarters = (n: number) => (n === 1 ? "a quarter" : `${n} quarters`);
 
 /** The headline is the lead-lag finding, worded from the data so it can't drift from it. */
@@ -85,13 +88,12 @@ function Argument({ d }: { d: Data }) {
       </p>
       <p>
         <strong>Because the index {verb}.</strong> Across all carriers, its
-        changes match what carriers reported {when} best: r = {num(p.corr, 2)}, 95% interval {num(p.low, 2)} to{" "}
-        {num(p.high, 2)}.
+        changes match what carriers reported {when} best: r = {num(p.corr, 2)}, 95% interval {between(num(p.low, 2), num(p.high, 2))}.
       </p>
       <p>
         <strong>So there is no trade.</strong> {bt.n_trades} pre-earnings trades
         made {frac(bt.mean_net_ret.value)} each after costs, with a 95% interval
-        of {frac(bt.boot_ci95_net_ret.low)} to {frac(bt.boot_ci95_net_ret.high)}.
+        of {between(frac(bt.boot_ci95_net_ret.low), frac(bt.boot_ci95_net_ret.high))}.
       </p>
     </div>
   );
@@ -401,7 +403,7 @@ function MechanismSection({ m, dlMape }: { m: Mechanism; dlMape: number }) {
           The index lines up best with what carriers reported{" "}
           {Math.abs(peak)} quarter{Math.abs(peak) === 1 ? "" : "s"}{" "}
           {peak < 0 ? "earlier" : "later"}: correlation {num(p.corr, 2)}, 95%
-          interval {num(p.low, 2)} to {num(p.high, 2)}
+          interval {between(num(p.low, 2), num(p.high, 2))}
           {allSame && ", and every carrier peaks at the same lag"}.
         </dd>
         <dt>Rematch</dt>
