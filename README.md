@@ -4,7 +4,7 @@ Can a public freight index, read a week before results, tell you what Maersk, Ha
 
 This repo builds the nowcast with no look-ahead, tests it out of sample against simple baselines, backtests the surprise as a pre-earnings long/short trade, and then digs into why the index misleads.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/lukaadzic/freight-implied-earnings/ci.yml?branch=main&style=flat)](https://github.com/lukaadzic/freight-implied-earnings/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/lukaadzic/freight-implied-earnings?style=flat)](LICENSE) [![Python](https://img.shields.io/badge/python-3.12-blue?style=flat)](https://www.python.org/) [![Dashboard](https://img.shields.io/badge/dashboard-open-blue?style=flat)](https://freight-implied-earnings.vercel.app)
+[![CI](https://img.shields.io/github/actions/workflow/status/lukaadzic/freight-implied-earnings/ci.yml?branch=main&style=flat)](https://github.com/lukaadzic/freight-implied-earnings/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/lukaadzic/freight-implied-earnings?style=flat)](LICENSE) [![Rust](https://img.shields.io/badge/rust-stable-blue?style=flat)](https://www.rust-lang.org/) [![Dashboard](https://img.shields.io/badge/dashboard-open-blue?style=flat)](https://freight-implied-earnings.vercel.app)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/nowcast-vs-actual-dark.svg">
@@ -75,11 +75,11 @@ So the deep-sea freight PPI isn't a leading signal for these carriers. The flip 
 
 ## What's in here
 
-- **Point-in-time data.** Every feature joins on the date it was published, using ALFRED first-release vintages, so no revised or future number reaches a forecast. See [panel.py](research/src/nowcast/panel.py).
+- **Point-in-time data.** Every feature joins on the date it was published, using ALFRED first-release vintages, so no revised or future number reaches a forecast. See [panel.rs](rust/app/src/panel.rs).
 - **Hand-checked fundamentals.** Revenue and volume entered from primary filings (EDGAR, HKEXnews, ESEF, company reports), with a source URL on every row. See [research/data/fundamentals](research/data/fundamentals/).
-- **Out-of-sample testing.** Expanding-window ridge models against naive and seasonal baselines, with Diebold-Mariano tests and the Harvey-Leybourne-Newbold correction. See [model.py](research/src/nowcast/model.py) and [evaluate.py](research/src/nowcast/evaluate.py).
-- **Event backtest.** Pre-earnings trades on each listing's own exchange calendar, hedged against a peer basket, net of costs, with quarter-clustered errors and a block bootstrap. See [backtest.py](research/src/nowcast/backtest.py).
-- **Parameters fixed up front.** Every choice is logged with its reason before results were seen, then stress-tested with a robustness grid and a shuffled-freight placebo. See [decisions.md](docs/decisions.md) and [robustness.py](research/src/nowcast/robustness.py).
+- **Out-of-sample testing.** Expanding-window ridge models against naive and seasonal baselines, with Diebold-Mariano tests and the Harvey-Leybourne-Newbold correction. See [model.rs](rust/app/src/model.rs) and [evaluate.rs](rust/app/src/evaluate.rs).
+- **Event backtest.** Pre-earnings trades on each listing's own exchange calendar, hedged against a peer basket, net of costs, with quarter-clustered errors and a block bootstrap. See [backtest.rs](rust/app/src/backtest.rs).
+- **Parameters fixed up front.** Every choice is logged with its reason before results were seen, then stress-tested with a robustness grid and a shuffled-freight placebo. See [decisions.md](docs/decisions.md) and [robustness.rs](rust/app/src/robustness.rs).
 - **The shipping details.** Contract versus spot pricing, TEU versus FFE reporting, COSCO's group revenue and its OOCL consolidation, and ZIM's takeover breaking the peer basket are all handled in the data, not ignored.
 - **Dashboard.** React and TypeScript on Vercel, built from the same derived files as this README. See [dashboard](dashboard/).
 
@@ -100,13 +100,12 @@ flowchart LR
 
 ## Quickstart
 
-Python 3.12 and [uv](https://docs.astral.sh/uv/) are required. `make data` needs a free [FRED API key](https://fred.stlouisfed.org/docs/api/api_key.html).
+A stable Rust toolchain ([rustup](https://rustup.rs/)) is required. `make data` also needs curl and a free [FRED API key](https://fred.stlouisfed.org/docs/api/api_key.html).
 
 ```bash
-uv sync
 export FRED_API_KEY=your_key_here
 make data      # fetch freight, prices and FX into research/data/raw (gitignored)
-make all       # panel, model, evaluate, backtest, robustness
+make all       # panel, model, evaluate, backtest, robustness, mechanism
 make figures   # render docs/figures
 make test
 ```
