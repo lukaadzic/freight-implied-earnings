@@ -1,0 +1,5 @@
+bin.name = "nowcast"
+args = ["evaluate"]
+status.code = 0
+fs.sandbox = true
+fs.remove = ["research/data/derived/accuracy.json"]

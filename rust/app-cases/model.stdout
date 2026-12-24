@@ -1,0 +1,6 @@
+model        dl  naive  seasonal
+carrier                         
+cosco        22     22        22
+hapag-lloyd  36     36        36
+maersk       16     16        16
+zim          16     16        16

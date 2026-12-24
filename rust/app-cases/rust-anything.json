@@ -1,0 +1,27 @@
+{
+  "schema": "rust-anything/app-cases@1",
+  "name": "nowcast",
+  "run": [
+    "rust/nowcast-py"
+  ],
+  "normalizers": {
+    "secs": "in \\d+s"
+  },
+  "timeout_secs": 120,
+  "float_tolerance": 1e-9,
+  "fresh": [
+    "research/data"
+  ],
+  "recorded": [
+    "panel",
+    "model",
+    "evaluate",
+    "backtest",
+    "robustness",
+    "mechanism",
+    "figures",
+    "export",
+    "no-stage",
+    "bad-stage"
+  ]
+}

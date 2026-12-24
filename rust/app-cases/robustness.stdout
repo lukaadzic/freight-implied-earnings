@@ -1,0 +1,2 @@
+headline matches accuracy.json and backtest_summary.json (rtol 1e-5)
+wrote research/data/derived/robustness.json [..]

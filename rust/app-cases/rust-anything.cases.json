@@ -1,0 +1,45 @@
+{
+  "schema": "rust-anything-cases/1",
+  "cases": {
+    "backtest": {
+      "digest": "e22e7a17b2b978c2584c0bafd38f2319057eee0be2bad1937c922bf01fcbb92e",
+      "wild": []
+    },
+    "bad-stage": {
+      "digest": "4b0d7b882872b60bf5b99303bb44e146331e8c31826741ef7f75029d771e8204",
+      "wild": []
+    },
+    "evaluate": {
+      "digest": "b54c0b5b38478396cfa24b40c743536b0b61ae75c183f859258721d79b7ade12",
+      "wild": []
+    },
+    "export": {
+      "digest": "cccb785259c5aa1ae8f6307201894e74b597a7b38a03c7b078442fa10b2c15cd",
+      "wild": []
+    },
+    "figures": {
+      "digest": "86cfcc793ed834c8891eb221b7e04d75ccc742c020c2d4dee65413075b33fb57",
+      "wild": []
+    },
+    "mechanism": {
+      "digest": "950cc08dabc75471832ebadacc48d0ee8349ef8391b4452d83d5e42f4860d6b3",
+      "wild": []
+    },
+    "model": {
+      "digest": "9b8fbe46900402db004e5f005479f98e098a64bf564d9b6809791297643382bf",
+      "wild": []
+    },
+    "no-stage": {
+      "digest": "accb9539808f7bba4e43dc8eda1509647e320b06e5778150fbbe6e61bb1cbcec",
+      "wild": []
+    },
+    "panel": {
+      "digest": "85f1b5cdd1dad91dac0ebe4409c16cb18a8c972aa801e4ec0c1f89d10bf06e8a",
+      "wild": []
+    },
+    "robustness": {
+      "digest": "960cec1e84c93d29a451f4c46cb4051f117310d04e256d10dde0194ddfb011a3",
+      "wild": []
+    }
+  }
+}

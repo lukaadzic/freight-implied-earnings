@@ -1,0 +1,5 @@
+bin.name = "nowcast"
+args = ["robustness"]
+status.code = 0
+fs.sandbox = true
+fs.remove = ["research/data/derived/robustness.json"]
