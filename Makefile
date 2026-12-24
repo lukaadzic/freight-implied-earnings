@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install lint format test data all figures clean
+.PHONY: help install lint format test data all figures export clean
 
 help:
 	@echo "install  sync the environment"
@@ -9,6 +9,7 @@ help:
 	@echo "data     fetch raw data"
 	@echo "all      rebuild every derived output"
 	@echo "figures  render docs/figures from the derived outputs"
+	@echo "export   write dashboard/src/data.json from the derived outputs"
 	@echo "clean    remove caches"
 
 install:
@@ -27,18 +28,21 @@ test:
 
 data:
 	uv run python -c "from pathlib import Path; from nowcast import market; d = Path('research/data/raw'); market.fetch_prices(d); market.fetch_fx(d)"
-	uv run python -m nowcast.freight
+	uv run python -m nowcast freight
 
 all:
-	uv run python -m nowcast.panel
-	uv run python -m nowcast.model
-	uv run python -m nowcast.evaluate
-	uv run python -m nowcast.backtest
-	uv run python -m nowcast.robustness
-	uv run python -m nowcast.mechanism
+	uv run python -m nowcast panel
+	uv run python -m nowcast model
+	uv run python -m nowcast evaluate
+	uv run python -m nowcast backtest
+	uv run python -m nowcast robustness
+	uv run python -m nowcast mechanism
 
 figures:
-	uv run python -m nowcast.figures
+	uv run python -m nowcast figures
+
+export:
+	uv run python -m nowcast export
 
 clean:
 	rm -rf .pytest_cache .ruff_cache

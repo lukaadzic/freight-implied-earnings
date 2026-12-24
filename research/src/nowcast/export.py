@@ -4,11 +4,10 @@ import json
 import math
 from pathlib import Path
 
-from nowcast import tables
+from nowcast import config, tables
 
-ROOT = Path(__file__).resolve().parent.parent
-DERIVED = ROOT / "research" / "data" / "derived"
-OUT = ROOT / "dashboard" / "src" / "data.json"
+DERIVED = config.DERIVED_DIR
+OUT = Path("dashboard/src/data.json")
 MODELS = ("dl", "naive", "seasonal")
 
 
@@ -74,7 +73,7 @@ def main():
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(compact(data), separators=(",", ":")) + "\n")
-    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size} bytes)")
+    print(f"wrote {OUT} ({OUT.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":
