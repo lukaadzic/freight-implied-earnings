@@ -2,9 +2,13 @@ mod cli;
 mod config;
 mod data;
 mod date;
+mod evaluate;
+mod json;
+mod model;
 mod num;
 mod original;
 mod panel;
+mod stats;
 mod table;
 mod units;
 

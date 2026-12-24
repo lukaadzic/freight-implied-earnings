@@ -1,0 +1,128 @@
+//! The few statistics the pipeline needs from scipy and pandas, accurate to ~1e-14 relative.
+
+/// ln Γ(x) for x > 0, Lanczos (g = 7, n = 9).
+fn ln_gamma(x: f64) -> f64 {
+    const G: [f64; 9] = [
+        0.999_999_999_999_809_9,
+        676.520_368_121_885_1,
+        -1_259.139_216_722_402_8,
+        771.323_428_777_653_1,
+        -176.615_029_162_140_6,
+        12.507_343_278_686_905,
+        -0.138_571_095_265_720_12,
+        9.984_369_578_019_572e-6,
+        1.505_632_735_149_311_6e-7,
+    ];
+    if x < 0.5 {
+        let pi = std::f64::consts::PI;
+        return (pi / (pi * x).sin()).ln() - ln_gamma(1.0 - x);
+    }
+    let x = x - 1.0;
+    let mut a = G[0];
+    let t = x + 7.5;
+    for (i, g) in G.iter().enumerate().skip(1) {
+        a += g / (x + i as f64);
+    }
+    0.5 * (2.0 * std::f64::consts::PI).ln() + (x + 0.5) * t.ln() - t + a.ln()
+}
+
+/// Continued fraction for the incomplete beta (modified Lentz).
+fn beta_cf(a: f64, b: f64, x: f64) -> f64 {
+    const TINY: f64 = 1e-300;
+    let (qab, qap, qam) = (a + b, a + 1.0, a - 1.0);
+    let mut c = 1.0;
+    let mut d = 1.0 - qab * x / qap;
+    d = 1.0 / if d.abs() < TINY { TINY } else { d };
+    let mut h = d;
+    for m in 1..=1000 {
+        let m = f64::from(m);
+        let m2 = 2.0 * m;
+        for aa in [
+            m * (b - m) * x / ((qam + m2) * (a + m2)),
+            -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)),
+        ] {
+            d = 1.0 + aa * d;
+            d = 1.0 / if d.abs() < TINY { TINY } else { d };
+            c = 1.0 + aa / c;
+            if c.abs() < TINY {
+                c = TINY;
+            }
+            h *= d * c;
+            if (d * c - 1.0).abs() < 1e-16 {
+                return h;
+            }
+        }
+    }
+    h
+}
+
+/// Regularized incomplete beta I_x(a, b), taking 1 - x as well so callers avoid cancellation.
+fn beta_reg(a: f64, b: f64, x: f64, one_minus_x: f64) -> f64 {
+    if x <= 0.0 {
+        return 0.0;
+    }
+    if one_minus_x <= 0.0 {
+        return 1.0;
+    }
+    let front =
+        (ln_gamma(a + b) - ln_gamma(a) - ln_gamma(b) + a * x.ln() + b * one_minus_x.ln()).exp();
+    if x < (a + 1.0) / (a + b + 2.0) {
+        front * beta_cf(a, b, x) / a
+    } else {
+        1.0 - front * beta_cf(b, a, one_minus_x) / b
+    }
+}
+
+/// scipy `stats.t.sf(t, df)`: P(T > t) for Student's t with `df` degrees of freedom.
+pub fn t_sf(t: f64, df: f64) -> f64 {
+    let t2 = t * t;
+    let tail = 0.5 * beta_reg(df / 2.0, 0.5, df / (df + t2), t2 / (df + t2));
+    if t >= 0.0 { tail } else { 1.0 - tail }
+}
+
+/// pandas groupby `mean`: Kahan-compensated sum in row order, then divide.
+pub fn kahan_mean(values: &[f64]) -> f64 {
+    let (mut sum, mut compensation) = (0.0, 0.0);
+    for &v in values {
+        let y = v - compensation;
+        let t = sum + y;
+        compensation = t - sum - y;
+        if compensation.is_nan() {
+            compensation = 0.0;
+        }
+        sum = t;
+    }
+    sum / values.len() as f64
+}
+
+/// pandas `Series.var()` (ddof 1): pairwise-summed mean, then pairwise sum of squares.
+pub fn var(values: &[f64]) -> f64 {
+    let n = values.len() as f64;
+    let avg = crate::num::sum(values) / n;
+    let squares: Vec<f64> = values.iter().map(|v| (avg - v) * (avg - v)).collect();
+    crate::num::sum(&squares) / (n - 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-12 * b.abs()
+    }
+
+    #[test]
+    fn t_sf_matches_scipy() {
+        // values from scipy.stats.t.sf, which accuracy.json was built with
+        assert!(close(
+            2.0 * t_sf(4.863020261691157, 21.0),
+            8.287954315577996e-05
+        ));
+        assert!(close(
+            2.0 * t_sf(3.6698580377565277, 15.0),
+            0.0022753390965862645
+        ));
+        assert!(close(t_sf(0.0, 10.0), 0.5));
+        assert!(close(t_sf(-1.0, 3.0) + t_sf(1.0, 3.0), 1.0));
+    }
+}

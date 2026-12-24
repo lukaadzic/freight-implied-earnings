@@ -5,11 +5,13 @@ use std::process::ExitCode;
 use clap::ArgMatches;
 
 use crate::data::Result;
-use crate::{config, panel};
+use crate::{config, evaluate, json, model, panel, table};
 
 pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
     let run: fn() -> Result<()> = match command {
         "panel" => run_panel,
+        "model" => run_model,
+        "evaluate" => run_evaluate,
         _ => return None,
     };
     Some(match run() {
@@ -22,9 +24,41 @@ pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
 }
 
 fn run_panel() -> Result<()> {
-    let inputs = panel::Inputs::load()?;
-    let rows = panel::build(config::CUTOFF_DAYS, config::MAX_LAG_PERIODS, &inputs);
+    let rows = current_panel()?;
     panel::table(&rows, config::MAX_LAG_PERIODS).write("panel")?;
     println!("{} rows", rows.len());
+    Ok(())
+}
+
+fn current_panel() -> Result<Vec<panel::PanelRow>> {
+    let inputs = panel::Inputs::load()?;
+    Ok(panel::build(
+        config::CUTOFF_DAYS,
+        config::MAX_LAG_PERIODS,
+        &inputs,
+    ))
+}
+
+fn run_model() -> Result<()> {
+    let mut nowcasts = model::fit_predict(
+        &current_panel()?,
+        config::MIN_TRAIN_QUARTERS,
+        config::RIDGE_ALPHA,
+    );
+    nowcasts.sort_by(|a, b| {
+        (&a.carrier, a.fiscal_period_end, a.model).cmp(&(&b.carrier, b.fiscal_period_end, b.model))
+    });
+    model::table(&nowcasts).write("nowcasts")?;
+    println!("{}", model::counts(&nowcasts));
+    Ok(())
+}
+
+fn run_evaluate() -> Result<()> {
+    let nowcasts = model::read_table()?;
+    let mut report = evaluate::evaluate(&nowcasts, &current_panel()?)?;
+    report["sample"] = evaluate::sample(&nowcasts);
+    let path = std::path::Path::new(table::DERIVED_DIR).join("accuracy.json");
+    json::write_file(&path, &report)?;
+    println!("wrote {}", path.display());
     Ok(())
 }
