@@ -1,5 +1,5 @@
-//! numpy's `default_rng(seed)`: SeedSequence feeding PCG64, plus the draw the pipeline uses,
-//! `integers(0, n, size)`. Same seed, same stream, bit for bit.
+//! numpy's `default_rng(seed)`: SeedSequence feeding PCG64, plus the two draws the pipeline uses,
+//! `integers(0, n, size)` and `permutation`. Same seed, same stream, bit for bit.
 
 const INIT_A: u32 = 0x43b0_d7e5;
 const MULT_A: u32 = 0x931e_8875;
@@ -114,6 +114,34 @@ impl Rng {
                 }
             })
             .collect()
+    }
+
+    /// `random_interval`: uniform on 0..=max by masked rejection.
+    fn interval(&mut self, max: usize) -> usize {
+        if max == 0 {
+            return 0;
+        }
+        let mask = u64::MAX >> (max as u64).leading_zeros();
+        loop {
+            let v = if max <= u32::MAX as usize {
+                u64::from(self.next_u32()) & mask
+            } else {
+                self.next_u64() & mask
+            };
+            if v <= max as u64 {
+                return v as usize;
+            }
+        }
+    }
+
+    /// `permutation(values)`: a shuffled copy, Fisher-Yates from the back.
+    pub fn permutation<T: Copy>(&mut self, values: &[T]) -> Vec<T> {
+        let mut out = values.to_vec();
+        for i in (1..out.len()).rev() {
+            let j = self.interval(i);
+            out.swap(i, j);
+        }
+        out
     }
 }
 

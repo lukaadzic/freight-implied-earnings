@@ -73,6 +73,7 @@ pub fn load_fx(raw: &Path) -> Result<Vec<Fx>> {
     Ok(out)
 }
 
+#[derive(Clone, Copy)]
 pub struct Price {
     pub carrier: &'static str,
     pub date: Date,
