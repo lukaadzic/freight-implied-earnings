@@ -1,5 +1,5 @@
-//! JSON written the way Python's `json.dumps(obj, indent=2, sort_keys=True)` writes it, so the
-//! derived files diff cleanly against the ones the Python pipeline committed.
+//! JSON written the way Python's `json.dumps` writes it, so the derived files and the dashboard
+//! data diff cleanly against the ones the Python pipeline committed.
 
 use std::fs;
 use std::path::Path;
@@ -24,9 +24,17 @@ pub fn float(x: f64) -> Value {
 
 const MARK: char = '\u{0}';
 
+/// `json.dumps(value, indent=2, sort_keys=True)`.
 pub fn dumps(value: &Value) -> String {
     let mut out = String::new();
-    write(value, 0, &mut out);
+    write(value, Some(0), &mut out);
+    out
+}
+
+/// `json.dumps(value, separators=(",", ":"))`: no whitespace, keys in insertion order.
+pub fn dumps_compact(value: &Value) -> String {
+    let mut out = String::new();
+    write(value, None, &mut out);
     out
 }
 
@@ -34,8 +42,30 @@ pub fn write_file(path: &Path, value: &Value) -> Result<()> {
     fs::write(path, dumps(value) + "\n").map_err(|e| format!("{}: {e}", path.display()))
 }
 
-fn write(value: &Value, depth: usize, out: &mut String) {
-    let pad = |depth: usize| "  ".repeat(depth);
+pub fn read_file(path: &Path) -> Result<Value> {
+    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// `depth` is the indent level when pretty-printing, `None` for compact output.
+fn write(value: &Value, depth: Option<usize>, out: &mut String) {
+    let separate = |out: &mut String, first: bool| {
+        if !first {
+            out.push(',');
+        }
+        if let Some(d) = depth {
+            out.push('\n');
+            out.push_str(&"  ".repeat(d + 1));
+        }
+    };
+    let close = |out: &mut String, bracket: char| {
+        if let Some(d) = depth {
+            out.push('\n');
+            out.push_str(&"  ".repeat(d));
+        }
+        out.push(bracket);
+    };
+    let inner = depth.map(|d| d + 1);
     match value {
         Value::Null => out.push_str("null"),
         Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
@@ -49,28 +79,25 @@ fn write(value: &Value, depth: usize, out: &mut String) {
         Value::Array(items) => {
             out.push('[');
             for (i, item) in items.iter().enumerate() {
-                out.push_str(if i == 0 { "\n" } else { ",\n" });
-                out.push_str(&pad(depth + 1));
-                write(item, depth + 1, out);
+                separate(out, i == 0);
+                write(item, inner, out);
             }
-            out.push('\n');
-            out.push_str(&pad(depth));
-            out.push(']');
+            close(out, ']');
         }
         Value::Object(map) if map.is_empty() => out.push_str("{}"),
         Value::Object(map) => {
-            // serde_json's Map is a BTreeMap here, so keys come out sorted like sort_keys=True
-            out.push('{');
-            for (i, (key, item)) in map.iter().enumerate() {
-                out.push_str(if i == 0 { "\n" } else { ",\n" });
-                out.push_str(&pad(depth + 1));
-                string(key, out);
-                out.push_str(": ");
-                write(item, depth + 1, out);
+            let mut entries: Vec<(&String, &Value)> = map.iter().collect();
+            if depth.is_some() {
+                entries.sort_by_key(|e| e.0); // sort_keys=True
             }
-            out.push('\n');
-            out.push_str(&pad(depth));
-            out.push('}');
+            out.push('{');
+            for (i, (key, item)) in entries.into_iter().enumerate() {
+                separate(out, i == 0);
+                string(key, out);
+                out.push_str(if depth.is_some() { ": " } else { ":" });
+                write(item, inner, out);
+            }
+            close(out, '}');
         }
     }
 }
@@ -112,5 +139,11 @@ mod tests {
         v["g"] = float(f64::NEG_INFINITY);
         let want = "{\n  \"a\": {},\n  \"b\": [\n    1,\n    2.0,\n    null\n  ],\n  \"c\": \"\\u00e9\",\n  \"d\": [],\n  \"e\": NaN,\n  \"f\": 1e-05,\n  \"g\": -Infinity\n}";
         assert_eq!(dumps(&v), want);
+    }
+
+    #[test]
+    fn compact_keeps_insertion_order() {
+        let v = json!({"b": [1, 2.5], "a": {"z": null, "y": "x"}});
+        assert_eq!(dumps_compact(&v), r#"{"b":[1,2.5],"a":{"z":null,"y":"x"}}"#);
     }
 }

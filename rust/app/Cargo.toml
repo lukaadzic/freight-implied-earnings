@@ -12,6 +12,6 @@ path = "src/main.rs"
 [dependencies]
 clap = "4"
 csv = "1.4.0"
-serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order"] }
 
 [workspace]

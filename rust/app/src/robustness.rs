@@ -76,11 +76,6 @@ fn entry(name: &str, group: &str, cutoff: u32, lags: usize, report: &Value, s: &
     })
 }
 
-fn read_json(path: &Path) -> Result<Value> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
-}
-
 /// Err unless the headline entry matches the committed outputs within RTOL.
 fn check_headline(entry: &Value, accuracy: &Value, summary: &Value) -> Result<()> {
     let mut pairs = vec![(
@@ -167,8 +162,8 @@ pub fn run() -> Result<()> {
     let derived = Path::new(table::DERIVED_DIR);
     check_headline(
         &configs[0],
-        &read_json(&derived.join("accuracy.json"))?,
-        &read_json(&derived.join("backtest_summary.json"))?,
+        &json::read_file(&derived.join("accuracy.json"))?,
+        &json::read_file(&derived.join("backtest_summary.json"))?,
     )?;
     println!("headline matches accuracy.json and backtest_summary.json (rtol 1e-5)");
 
