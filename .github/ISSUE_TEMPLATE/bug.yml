@@ -13,14 +13,14 @@ body:
     id: repro
     attributes:
       label: How to reproduce
-      description: Commands from a clean clone, for example `uv sync`, `make data`, `make test`.
+      description: Commands from a clean clone, for example `make data`, `make all`, `make test`.
     validations:
       required: true
   - type: input
     id: env
     attributes:
       label: Environment
-      description: OS, Python version, and the commit hash you ran.
+      description: OS, `rustc --version`, and the commit hash you ran.
     validations:
       required: true
   - type: checkboxes

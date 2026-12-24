@@ -3,13 +3,11 @@
 ## Setup
 
 ```
-uv sync
-uvx pre-commit install
 make lint
 make test
 ```
 
-`make format` applies ruff fixes and formatting. The pre-commit hook runs ruff check and ruff format on each commit.
+The pipeline is one Rust binary in `rust/app`; `make all` runs its stages in order. `make format` applies rustfmt, and `make lint` is what CI runs: rustfmt check plus clippy with warnings as errors. Tests sit next to the code they cover, in each module's `#[cfg(test)]` block.
 
 ## How data flows
 

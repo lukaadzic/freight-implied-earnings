@@ -12,6 +12,8 @@ mod model;
 mod num;
 mod ols;
 mod panel;
+#[cfg(test)]
+mod readme_numbers;
 mod rng;
 mod robustness;
 mod stats;
