@@ -1,6 +1,14 @@
 .DEFAULT_GOAL := help
 .PHONY: help install lint format test data all figures export clean
 
+NOWCAST := cargo run --quiet --release --manifest-path rust/app/Cargo.toml --
+RAW := research/data/raw
+CURL := curl -fsS --retry 1 --retry-delay 2 --max-time 30 --create-dirs
+# Yahoo symbols: the four listings plus COSCO's Shanghai A share
+SYMBOLS := MAERSK-B.CO HLAG.DE ZIM 1919.HK 601919.SS
+FX := DEXDNUS DEXUSEU DEXCHUS DEXHKUS
+FREIGHT := PCU483111483111
+
 help:
 	@echo "install  sync the environment"
 	@echo "lint     ruff check and format check"
@@ -27,8 +35,21 @@ test:
 	uv run pytest
 
 data:
-	uv run python -c "from pathlib import Path; from nowcast import market; d = Path('research/data/raw'); market.fetch_prices(d); market.fetch_fx(d)"
-	uv run python -m nowcast freight
+	@test -n "$$FRED_API_KEY" || { echo "FRED_API_KEY is not set. Get a free key at https://fred.stlouisfed.org/docs/api/api_key.html" >&2; exit 1; }
+	@end=$$(date +%s); for s in $(SYMBOLS); do \
+		$(CURL) -A freight-implied-earnings-research/0.1 -o $(RAW)/prices/$$s.json \
+			"https://query1.finance.yahoo.com/v8/finance/chart/$$s?period1=0&period2=$$end&interval=1d&events=div,split" || exit 1; \
+	done
+	@# FRED drops connections from custom User-Agents, so these keep curl's default
+	@for s in $(FX); do \
+		echo "fetching $$s from FRED"; \
+		$(CURL) -o $(RAW)/fx/$$s.csv "https://fred.stlouisfed.org/graph/fredgraph.csv?id=$$s" || exit 1; \
+	done
+	@# the key goes in as data and is never echoed; on failure curl reports only the HTTP status
+	@$(CURL) -G -o $(RAW)/freight/$(FREIGHT).json https://api.stlouisfed.org/fred/series/observations \
+		-d series_id=$(FREIGHT) -d "api_key=$$FRED_API_KEY" -d file_type=json \
+		-d realtime_start=1776-07-04 -d realtime_end=9999-12-31
+	$(NOWCAST) freight
 
 all:
 	uv run python -m nowcast panel

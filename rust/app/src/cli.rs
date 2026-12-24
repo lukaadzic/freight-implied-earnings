@@ -26,6 +26,7 @@ pub fn command() -> Command {
         .subcommand(Command::new("evaluate").disable_help_flag(true).arg(rest()))
         .subcommand(Command::new("export").disable_help_flag(true).arg(rest()))
         .subcommand(Command::new("figures").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("freight").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("mechanism")
                 .disable_help_flag(true)
