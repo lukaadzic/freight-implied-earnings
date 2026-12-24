@@ -101,7 +101,7 @@ fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Vec<f64> {
 }
 
 /// pandas `date - DateOffset(years=1)`: the same day a year earlier, Feb 29 becoming Feb 28.
-fn year_before(d: Date) -> Date {
+pub fn year_before(d: Date) -> Date {
     let (y, m, day) = d.ymd();
     let leap = |y: i32| (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     let day = if m == 2 && day == 29 && !leap(y - 1) {
