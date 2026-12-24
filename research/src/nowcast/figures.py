@@ -6,11 +6,10 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.dates as mdates
 import numpy as np
-import pandas as pd
 from matplotlib.figure import Figure
 from matplotlib.ticker import FuncFormatter
 
-from nowcast import config
+from nowcast import config, tables
 
 __all__ = ["main"]
 
@@ -39,9 +38,9 @@ MODELS = {"dl": "DL nowcast", "seasonal": "Seasonal", "naive": "Naive"}
 def _read() -> dict:
     d = config.DERIVED_DIR
     return {
-        "panel": pd.read_parquet(d / "panel.parquet"),
-        "nowcasts": pd.read_parquet(d / "nowcasts.parquet"),
-        "backtest": pd.read_parquet(d / "backtest.parquet"),
+        "panel": tables.read("panel"),
+        "nowcasts": tables.read("nowcasts"),
+        "backtest": tables.read("backtest"),
         "accuracy": json.loads((d / "accuracy.json").read_text()),
         "summary": json.loads((d / "backtest_summary.json").read_text()),
         "mechanism": json.loads((d / "mechanism.json").read_text()),

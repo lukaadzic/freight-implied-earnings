@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-import pandas as pd
+from nowcast import tables
 
 ROOT = Path(__file__).resolve().parent.parent
 DERIVED = ROOT / "research" / "data" / "derived"
@@ -56,9 +56,9 @@ def carrier_block(carrier, panel, nowcasts):
 
 
 def main():
-    panel = pd.read_parquet(DERIVED / "panel.parquet")
-    nowcasts = pd.read_parquet(DERIVED / "nowcasts.parquet")
-    backtest = pd.read_parquet(DERIVED / "backtest.parquet")
+    panel = tables.read("panel")
+    nowcasts = tables.read("nowcasts")
+    backtest = tables.read("backtest")
     accuracy = read_json("accuracy.json")
     data = {
         "sample": accuracy["sample"],
