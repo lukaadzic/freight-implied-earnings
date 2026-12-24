@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use clap::ArgMatches;
 
 use crate::data::Result;
-use crate::{backtest, config, evaluate, json, model, panel, robustness, table};
+use crate::{backtest, config, evaluate, json, mechanism, model, panel, robustness, table};
 
 pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
     let run: fn() -> Result<()> = match command {
@@ -14,6 +14,7 @@ pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
         "evaluate" => run_evaluate,
         "backtest" => run_backtest,
         "robustness" => robustness::run,
+        "mechanism" => run_mechanism,
         _ => return None,
     };
     Some(match run() {
@@ -76,4 +77,10 @@ fn run_backtest() -> Result<()> {
         .map_err(|e| format!("{}: {e}", path.display()))?;
     println!("{summary}");
     Ok(())
+}
+
+fn run_mechanism() -> Result<()> {
+    let inputs = panel::Inputs::load()?;
+    let rows = panel::build(config::CUTOFF_DAYS, config::MAX_LAG_PERIODS, &inputs);
+    mechanism::run(&rows, &inputs.freight)
 }

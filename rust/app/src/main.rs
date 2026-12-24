@@ -5,6 +5,7 @@ mod data;
 mod date;
 mod evaluate;
 mod json;
+mod mechanism;
 mod model;
 mod num;
 mod ols;

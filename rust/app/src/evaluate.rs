@@ -36,7 +36,7 @@ pub fn dm(d: &[f64]) -> Value {
     let mean = num::mean(d);
     let mut out = json!({"n": n, "mean_diff": float(mean), "dm_stat": null, "p_value": null});
     if n > 1 {
-        let var = stats::var(d);
+        let var = stats::var(d, 1.0);
         if var > 0.0 {
             let nf = n as f64;
             let stat = mean / (var / nf).sqrt() * ((nf - 1.0) / nf).sqrt();

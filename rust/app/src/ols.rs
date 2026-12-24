@@ -1,10 +1,12 @@
-//! statsmodels `OLS(y, x).fit(cov_type=...)` for the covariance types the pipeline uses.
+//! statsmodels `OLS(y, x).fit(cov_type=...)` for the two covariance types the pipeline uses.
 
 use crate::stats;
 
 pub enum Cov<'a> {
     /// `cov_type="cluster"` with its default small-sample correction, `groups` as codes.
     Cluster(&'a [usize]),
+    /// `cov_type="HAC"`, Bartlett kernel, no correction (statsmodels' defaults).
+    Hac(usize),
 }
 
 pub struct Fit {
@@ -99,6 +101,19 @@ pub fn fit(y: &[f64], x: &[Vec<f64>], cov: Cov) -> Fit {
             }
             let (g, n, k) = (n_groups as f64, n as f64, k as f64);
             g / (g - 1.0) * ((n - 1.0) / (n - k))
+        }
+        Cov::Hac(lags) => {
+            for row in &xu {
+                outer_add(&mut s, row, row, 1.0);
+            }
+            for lag in 1..=lags {
+                let w = 1.0 - lag as f64 / (lags as f64 + 1.0);
+                for i in lag..n {
+                    outer_add(&mut s, &xu[i], &xu[i - lag], w);
+                    outer_add(&mut s, &xu[i - lag], &xu[i], w);
+                }
+            }
+            1.0
         }
     };
     let bse = (0..k)

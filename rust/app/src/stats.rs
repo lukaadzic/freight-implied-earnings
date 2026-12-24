@@ -100,12 +100,12 @@ pub fn kahan_mean(values: &[f64]) -> f64 {
     kahan_sum(values) / values.len() as f64
 }
 
-/// pandas `Series.var()` (ddof 1): pairwise-summed mean, then pairwise sum of squares.
-pub fn var(values: &[f64]) -> f64 {
+/// pandas `Series.var(ddof=ddof)`: pairwise-summed mean, then pairwise sum of squares.
+pub fn var(values: &[f64], ddof: f64) -> f64 {
     let n = values.len() as f64;
     let avg = crate::num::sum(values) / n;
     let squares: Vec<f64> = values.iter().map(|v| (avg - v) * (avg - v)).collect();
-    crate::num::sum(&squares) / (n - 1.0)
+    crate::num::sum(&squares) / (n - ddof)
 }
 
 /// erfc(z), series below 2 and a continued fraction (modified Lentz) above.
