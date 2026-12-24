@@ -4,7 +4,8 @@ use std::process::ExitCode;
 
 use clap::ArgMatches;
 
-use crate::data::Result;
+use crate::data::{self, Result};
+use crate::date::Date;
 use crate::{
     backtest, config, evaluate, export, figures, json, mechanism, model, panel, robustness, table,
 };
@@ -19,6 +20,7 @@ pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
         "mechanism" => run_mechanism,
         "export" => export::run,
         "figures" => figures::run,
+        "freight" => run_freight,
         _ => return None,
     };
     Some(match run() {
@@ -87,4 +89,36 @@ fn run_mechanism() -> Result<()> {
     let inputs = panel::Inputs::load()?;
     let rows = panel::build(config::CUTOFF_DAYS, config::MAX_LAG_PERIODS, &inputs);
     mechanism::run(&rows, &inputs.freight)
+}
+
+/// What `make data` just downloaded: how much freight history there is, how late BLS
+/// publishes it, and how many months are missing.
+fn run_freight() -> Result<()> {
+    let rows = data::load_freight(std::path::Path::new(data::RAW_DIR))?;
+    let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
+        return Err(format!("no freight observations in {}", data::RAW_DIR));
+    };
+    let month = |d: Date| {
+        let (y, m, _) = d.ymd();
+        y * 12 + m as i32
+    };
+    let mut lags: Vec<i32> = rows.iter().map(|r| r.pub_date.0 - r.obs_date.0).collect();
+    lags.sort_unstable();
+    let mid = lags.len() / 2;
+    let median = if lags.len() % 2 == 1 {
+        f64::from(lags[mid])
+    } else {
+        f64::from(lags[mid - 1] + lags[mid]) / 2.0
+    };
+    // rows are one per month, sorted, so every month not present is a gap
+    let gaps = month(last.obs_date) - month(first.obs_date) + 1 - rows.len() as i32;
+    let ym = |d: Date| d.to_string()[..7].to_string();
+    println!(
+        "{} rows, {} to {}",
+        rows.len(),
+        ym(first.obs_date),
+        ym(last.obs_date)
+    );
+    println!("median pub lag from obs_date: {median:.0} days; gaps: {gaps}");
+    Ok(())
 }
