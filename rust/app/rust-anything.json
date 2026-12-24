@@ -1,0 +1,15 @@
+{
+  "schema": "rust-anything/front-door@1",
+  "name": "nowcast",
+  "commands": [
+    "backtest",
+    "evaluate",
+    "export",
+    "figures",
+    "mechanism",
+    "model",
+    "panel",
+    "robustness"
+  ],
+  "units": []
+}
