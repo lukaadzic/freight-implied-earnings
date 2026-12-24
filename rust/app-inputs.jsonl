@@ -6,5 +6,6 @@
 {"name":"mechanism","args":["mechanism"],"remove":["research/data/derived/mechanism.json"]}
 {"name":"figures","args":["figures"]}
 {"name":"export","args":["export"]}
+{"name":"freight","args":["freight"]}
 {"name":"no-stage","args":[]}
 {"name":"bad-stage","args":["nope"]}

@@ -2,7 +2,7 @@
   "schema": "rust-anything/app-cases@1",
   "name": "nowcast",
   "run": [
-    "rust/nowcast-py"
+    "rust/app/target/release/nowcast"
   ],
   "normalizers": {
     "secs": "in \\d+s"
@@ -21,6 +21,7 @@
     "mechanism",
     "figures",
     "export",
+    "freight",
     "no-stage",
     "bad-stage"
   ]

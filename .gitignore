@@ -20,3 +20,6 @@ dashboard/dist/
 # raw downloads copied into the replay snapshot stay local, like research/data/raw
 rust/app-cases/files/research/data/raw/
 rust/app-cases/replay-report.md
+
+# rust-anything working state
+rust/.rust-anything/

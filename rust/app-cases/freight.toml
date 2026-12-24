@@ -1,0 +1,4 @@
+bin.name = "nowcast"
+args = ["freight"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,99 @@
+[[waive]]
+adr = "ADR-001"
+date = "2026-12-24"
+reason = "module functions are internals of a one-argument CLI, not a public API; every stage they serve is a recorded case and the functions are covered by the cargo tests ported from research/tests"
+pattern = "export:*"
+items = ["export:research/src/nowcast/__main__.py#STAGES", "export:research/src/nowcast/backtest.py#summarize", "export:research/src/nowcast/backtest.py#trades", "export:research/src/nowcast/config.py#COST_BPS_PER_SIDE", "export:research/src/nowcast/config.py#CUTOFF_DAYS", "export:research/src/nowcast/config.py#DERIVED_DIR", "export:research/src/nowcast/config.py#MAX_LAG_PERIODS", "export:research/src/nowcast/config.py#MIN_TRAIN_QUARTERS", "export:research/src/nowcast/config.py#RIDGE_ALPHA", "export:research/src/nowcast/evaluate.py#evaluate", "export:research/src/nowcast/export.py#DERIVED", "export:research/src/nowcast/export.py#MODELS", "export:research/src/nowcast/export.py#OUT", "export:research/src/nowcast/export.py#carrier_block", "export:research/src/nowcast/export.py#compact", "export:research/src/nowcast/export.py#day", "export:research/src/nowcast/export.py#main", "export:research/src/nowcast/export.py#read_json", "export:research/src/nowcast/figures.py#main", "export:research/src/nowcast/freight.py#DEFAULT_SERIES", "export:research/src/nowcast/freight.py#fetch_freight", "export:research/src/nowcast/freight.py#find_gaps", "export:research/src/nowcast/freight.py#load_freight", "export:research/src/nowcast/fundamentals.py#load_fundamentals", "export:research/src/nowcast/market.py#COSCO_A", "export:research/src/nowcast/market.py#LISTINGS", "export:research/src/nowcast/market.py#fetch_fx", "export:research/src/nowcast/market.py#fetch_prices", "export:research/src/nowcast/market.py#find_jumps", "export:research/src/nowcast/market.py#load_fx", "export:research/src/nowcast/market.py#load_prices", "export:research/src/nowcast/mechanism.py#dl_chg", "export:research/src/nowcast/mechanism.py#freight_by_quarter", "export:research/src/nowcast/mechanism.py#lead_lag", "export:research/src/nowcast/mechanism.py#pass_through", "export:research/src/nowcast/mechanism.py#quarterly_series", "export:research/src/nowcast/mechanism.py#rematch", "export:research/src/nowcast/model.py#fit_predict", "export:research/src/nowcast/panel.py#build_panel", "export:research/src/nowcast/panel.py#trading_cutoff", "export:research/src/nowcast/robustness.py#check_headline", "export:research/src/nowcast/robustness.py#run_config", "export:research/src/nowcast/robustness.py#shuffle_freight", "export:research/src/nowcast/schemas.py#SchemaError", "export:research/src/nowcast/schemas.py#validate_backtest", "export:research/src/nowcast/schemas.py#validate_freight", "export:research/src/nowcast/schemas.py#validate_fundamentals", "export:research/src/nowcast/schemas.py#validate_nowcasts", "export:research/src/nowcast/schemas.py#validate_panel", "export:research/src/nowcast/schemas.py#validate_prices", "export:research/src/nowcast/tables.py#DATE_COLUMNS", "export:research/src/nowcast/tables.py#read", "export:research/src/nowcast/tables.py#write"]
+code = { "export:research/src/nowcast/__main__.py#STAGES" = "eb769ea541e03e94", "export:research/src/nowcast/backtest.py#summarize" = "ae9a207b4b2ac4d6", "export:research/src/nowcast/backtest.py#trades" = "846324caa00d49d9", "export:research/src/nowcast/config.py#COST_BPS_PER_SIDE" = "ffa84b8808a52eef", "export:research/src/nowcast/config.py#CUTOFF_DAYS" = "ffa84b8808a52eef", "export:research/src/nowcast/config.py#DERIVED_DIR" = "ffa84b8808a52eef", "export:research/src/nowcast/config.py#MAX_LAG_PERIODS" = "ffa84b8808a52eef", "export:research/src/nowcast/config.py#MIN_TRAIN_QUARTERS" = "ffa84b8808a52eef", "export:research/src/nowcast/config.py#RIDGE_ALPHA" = "ffa84b8808a52eef", "export:research/src/nowcast/evaluate.py#evaluate" = "6a95889add4d715b", "export:research/src/nowcast/export.py#DERIVED" = "931f734a23002dd7", "export:research/src/nowcast/export.py#MODELS" = "931f734a23002dd7", "export:research/src/nowcast/export.py#OUT" = "931f734a23002dd7", "export:research/src/nowcast/export.py#carrier_block" = "16f06c5c5e0bee31", "export:research/src/nowcast/export.py#compact" = "c9c9f82af2251794", "export:research/src/nowcast/export.py#day" = "262de4b927349526", "export:research/src/nowcast/export.py#main" = "a70ddc5838483431", "export:research/src/nowcast/export.py#read_json" = "772f10632dc09410", "export:research/src/nowcast/figures.py#main" = "95793f78dc6f4e52", "export:research/src/nowcast/freight.py#DEFAULT_SERIES" = "6884f39891624ee3", "export:research/src/nowcast/freight.py#fetch_freight" = "277b75e5129cf416", "export:research/src/nowcast/freight.py#find_gaps" = "072d9a1057a87d36", "export:research/src/nowcast/freight.py#load_freight" = "a0e5d2267fbc4fe1", "export:research/src/nowcast/fundamentals.py#load_fundamentals" = "42b82222fb7a8741", "export:research/src/nowcast/market.py#COSCO_A" = "a6b8c396c3bd1fd4", "export:research/src/nowcast/market.py#LISTINGS" = "a6b8c396c3bd1fd4", "export:research/src/nowcast/market.py#fetch_fx" = "1c29dcede3c2d3eb", "export:research/src/nowcast/market.py#fetch_prices" = "b3f50443d8bf3e8f", "export:research/src/nowcast/market.py#find_jumps" = "06df692db5546948", "export:research/src/nowcast/market.py#load_fx" = "cb0beeedb2a94526", "export:research/src/nowcast/market.py#load_prices" = "afe8dfe6f86bb6fb", "export:research/src/nowcast/mechanism.py#dl_chg" = "b59884231ccf4cee", "export:research/src/nowcast/mechanism.py#freight_by_quarter" = "079c19eb0269234d", "export:research/src/nowcast/mechanism.py#lead_lag" = "0c8b4502d3343970", "export:research/src/nowcast/mechanism.py#pass_through" = "bf708adda454a17c", "export:research/src/nowcast/mechanism.py#quarterly_series" = "298e92b20d171888", "export:research/src/nowcast/mechanism.py#rematch" = "2ed143c1dacfdc19", "export:research/src/nowcast/model.py#fit_predict" = "64c4f2671d56f219", "export:research/src/nowcast/panel.py#build_panel" = "96b6592ebb022f9e", "export:research/src/nowcast/panel.py#trading_cutoff" = "b0a98cd50e47cf41", "export:research/src/nowcast/robustness.py#check_headline" = "8ad6d0416516e72d", "export:research/src/nowcast/robustness.py#run_config" = "8ef6af211d97ec40", "export:research/src/nowcast/robustness.py#shuffle_freight" = "0ba76ac5f433ffbd", "export:research/src/nowcast/schemas.py#SchemaError" = "6df826a1ae453534", "export:research/src/nowcast/schemas.py#validate_backtest" = "06c4bdabd4df3730", "export:research/src/nowcast/schemas.py#validate_freight" = "fbed004d87d83557", "export:research/src/nowcast/schemas.py#validate_fundamentals" = "a9b4629a61274555", "export:research/src/nowcast/schemas.py#validate_nowcasts" = "90cab487b0c3c952", "export:research/src/nowcast/schemas.py#validate_panel" = "9534e9785d1fe3bd", "export:research/src/nowcast/schemas.py#validate_prices" = "35d61312bd81a721", "export:research/src/nowcast/tables.py#DATE_COLUMNS" = "1fba2e6337f16176", "export:research/src/nowcast/tables.py#read" = "d4149093141fb54a", "export:research/src/nowcast/tables.py#write" = "12f39bbf5186f812" }
+
+[[waive]]
+adr = "ADR-002"
+date = "2026-12-24"
+reason = "the usage error is recorded by the no-stage and bad-stage cases, which exit 1 so the evidence reader skips them"
+pattern = "error:research/src/nowcast/__main__.py*"
+items = ["""error:research/src/nowcast/__main__.py#(module):sys.exit(f"usage: nowcast {{{','.join(STAGES)}}}")"""]
+code = { "error:research/src/nowcast/__main__.py#(module):sys.exit(f\"usage: nowcast {{{','.join(STAGES)}}}\")" = "eb769ea541e03e94" }
+
+[[waive]]
+adr = "ADR-003"
+date = "2026-12-24"
+reason = "downloads moved to curl in the Makefile data target, which keeps the missing-key message and reports only the HTTP status; checked by hand with no key and a bad key"
+pattern = "error:research/src/nowcast/freight.py#_get*, error:research/src/nowcast/freight.py#fetch_freight*, error:research/src/nowcast/market.py#_get*"
+items = ["env:FRED_API_KEY", "error:research/src/nowcast/freight.py#_get:raise", 'error:research/src/nowcast/freight.py#_get:raise AssertionError("unreachable")', 'error:research/src/nowcast/freight.py#fetch_freight:raise SystemExit( "FRED_API_KEY is not set. Get a free key a', 'error:research/src/nowcast/freight.py#fetch_freight:raise SystemExit(f"{series_id}: FRED returned HTTP {err.code', 'error:research/src/nowcast/freight.py#fetch_freight:raise SystemExit(f"{series_id}: request failed ({type(err)._', "error:research/src/nowcast/market.py#_get:raise", 'error:research/src/nowcast/market.py#_get:raise AssertionError("unreachable")']
+code = { "error:research/src/nowcast/freight.py#_get:raise" = "fc9838259b930765", 'error:research/src/nowcast/freight.py#_get:raise AssertionError("unreachable")' = "fc9838259b930765", 'error:research/src/nowcast/freight.py#fetch_freight:raise SystemExit( "FRED_API_KEY is not set. Get a free key a' = "277b75e5129cf416", 'error:research/src/nowcast/freight.py#fetch_freight:raise SystemExit(f"{series_id}: FRED returned HTTP {err.code' = "277b75e5129cf416", 'error:research/src/nowcast/freight.py#fetch_freight:raise SystemExit(f"{series_id}: request failed ({type(err)._' = "277b75e5129cf416", "error:research/src/nowcast/market.py#_get:raise" = "707af1e45f48ed67", 'error:research/src/nowcast/market.py#_get:raise AssertionError("unreachable")' = "707af1e45f48ed67" }
+
+[[waive]]
+adr = "ADR-004"
+date = "2026-12-24"
+reason = "pandas dtype and column checks were dropped; the Rust structs and loaders fix column layout and types at parse time"
+pattern = "error:research/src/nowcast/schemas.py*"
+items = ['error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: column {column!r} must be {kind}', 'error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: missing columns {missing}")', 'error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: unexpected columns {extra}")', 'error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: {int(dupes.sum())} duplicate row', 'error:research/src/nowcast/schemas.py#validate_fundamentals:raise SchemaError(f"fundamentals: revenue_basis must be segm', 'error:research/src/nowcast/schemas.py#validate_panel:raise SchemaError(f"panel: freight_lag columns must run frei']
+code = { 'error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: column {column!r} must be {kind}' = "6b41cc35e5a3e536", 'error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: missing columns {missing}")' = "6b41cc35e5a3e536", 'error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: unexpected columns {extra}")' = "6b41cc35e5a3e536", 'error:research/src/nowcast/schemas.py#_check:raise SchemaError(f"{name}: {int(dupes.sum())} duplicate row' = "6b41cc35e5a3e536", 'error:research/src/nowcast/schemas.py#validate_fundamentals:raise SchemaError(f"fundamentals: revenue_basis must be segm' = "a9b4629a61274555", 'error:research/src/nowcast/schemas.py#validate_panel:raise SchemaError(f"panel: freight_lag columns must run frei' = "9534e9785d1fe3bd" }
+
+[[waive]]
+adr = "ADR-005"
+date = "2026-12-24"
+reason = "input guards the Rust port keeps with equivalent messages (data.rs, evaluate.rs, model.rs, robustness.rs) and the ported cargo tests exercise; recording them as cases would mean corrupting the committed data"
+pattern = "error:research/src/nowcast/evaluate.py*, error:research/src/nowcast/freight.py#load_freight*, error:research/src/nowcast/fundamentals.py*, error:research/src/nowcast/model.py*, error:research/src/nowcast/robustness.py*"
+items = ['error:research/src/nowcast/evaluate.py#evaluate:raise ValueError(f"nowcasts without actuals:\n{missing.to_st', 'error:research/src/nowcast/freight.py#load_freight:raise SystemExit(f"no freight vintages in {raw_dir}; run `ma', 'error:research/src/nowcast/fundamentals.py#_check:raise ValueError(f"{path.name} row {row}: {message}")', 'error:research/src/nowcast/fundamentals.py#_load_file:raise ValueError(f"{path.name}: columns must be {_RAW_COLUMN', 'error:research/src/nowcast/fundamentals.py#_load_file:raise ValueError(f"{path.name}: {err}") from err', 'error:research/src/nowcast/fundamentals.py#_quarter_average:raise ValueError(f"no {currency} fx rates in the quarter end', 'error:research/src/nowcast/fundamentals.py#load_fundamentals:raise ValueError(f"no fundamentals CSVs in {path}")', 'error:research/src/nowcast/model.py#fit_predict:raise ValueError(f"max_lag_periods must be a multiple of {GR', 'error:research/src/nowcast/robustness.py#check_headline:raise AssertionError(f"headline differs from committed outpu']
+code = { 'error:research/src/nowcast/evaluate.py#evaluate:raise ValueError(f"nowcasts without actuals:\n{missing.to_st' = "6a95889add4d715b", 'error:research/src/nowcast/freight.py#load_freight:raise SystemExit(f"no freight vintages in {raw_dir}; run `ma' = "a0e5d2267fbc4fe1", 'error:research/src/nowcast/fundamentals.py#_check:raise ValueError(f"{path.name} row {row}: {message}")' = "cee455039704afa7", 'error:research/src/nowcast/fundamentals.py#_load_file:raise ValueError(f"{path.name}: columns must be {_RAW_COLUMN' = "62d7f5106934fdf6", 'error:research/src/nowcast/fundamentals.py#_load_file:raise ValueError(f"{path.name}: {err}") from err' = "62d7f5106934fdf6", 'error:research/src/nowcast/fundamentals.py#_quarter_average:raise ValueError(f"no {currency} fx rates in the quarter end' = "a8f3a53ad1e92caf", 'error:research/src/nowcast/fundamentals.py#load_fundamentals:raise ValueError(f"no fundamentals CSVs in {path}")' = "42b82222fb7a8741", 'error:research/src/nowcast/model.py#fit_predict:raise ValueError(f"max_lag_periods must be a multiple of {GR' = "64c4f2671d56f219", 'error:research/src/nowcast/robustness.py#check_headline:raise AssertionError(f"headline differs from committed outpu' = "8ad6d0416516e72d" }
+
+[[attest]]
+adr = "ADR-006"
+date = "2026-12-24"
+family = "export"
+reason = "the ledger also scanned dashboard/src, the React app, which is not part of the pipeline; the Python CLI is one positional stage read in __main__.py with no flags or routes, and FRED_API_KEY is its only environment variable"
+state = "partial"
+obligations = 53
+unlisted = 1
+fingerprint = "7d39cc541450ede7"
+
+[[attest]]
+adr = "ADR-006"
+date = "2026-12-24"
+family = "command"
+reason = "the ledger also scanned dashboard/src, the React app, which is not part of the pipeline; the Python CLI is one positional stage read in __main__.py with no flags or routes, and FRED_API_KEY is its only environment variable"
+state = "unknown"
+obligations = 0
+unlisted = 7
+fingerprint = "72a90f513d1460df"
+
+[[attest]]
+adr = "ADR-006"
+date = "2026-12-24"
+family = "flag"
+reason = "the ledger also scanned dashboard/src, the React app, which is not part of the pipeline; the Python CLI is one positional stage read in __main__.py with no flags or routes, and FRED_API_KEY is its only environment variable"
+state = "unknown"
+obligations = 0
+unlisted = 7
+fingerprint = "72a90f513d1460df"
+
+[[attest]]
+adr = "ADR-006"
+date = "2026-12-24"
+family = "route"
+reason = "the ledger also scanned dashboard/src, the React app, which is not part of the pipeline; the Python CLI is one positional stage read in __main__.py with no flags or routes, and FRED_API_KEY is its only environment variable"
+state = "unknown"
+obligations = 0
+unlisted = 5
+fingerprint = "50e08bb3b4bb4533"
+
+[[attest]]
+adr = "ADR-006"
+date = "2026-12-24"
+family = "env"
+reason = "the ledger also scanned dashboard/src, the React app, which is not part of the pipeline; the Python CLI is one positional stage read in __main__.py with no flags or routes, and FRED_API_KEY is its only environment variable"
+state = "partial"
+obligations = 1
+unlisted = 5
+fingerprint = "a946021fe6b7835e"
+
+[[attest]]
+adr = "ADR-006"
+date = "2026-12-24"
+family = "error-path"
+reason = "the ledger also scanned dashboard/src, the React app, which is not part of the pipeline; the Python CLI is one positional stage read in __main__.py with no flags or routes, and FRED_API_KEY is its only environment variable"
+state = "partial"
+obligations = 23
+unlisted = 1
+fingerprint = "6c7f7af95f4cbe22"
