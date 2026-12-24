@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use clap::ArgMatches;
 
 use crate::data::Result;
-use crate::{backtest, config, evaluate, json, model, panel, table};
+use crate::{backtest, config, evaluate, json, model, panel, robustness, table};
 
 pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
     let run: fn() -> Result<()> = match command {
@@ -13,6 +13,7 @@ pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
         "model" => run_model,
         "evaluate" => run_evaluate,
         "backtest" => run_backtest,
+        "robustness" => robustness::run,
         _ => return None,
     };
     Some(match run() {

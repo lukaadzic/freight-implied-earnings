@@ -11,6 +11,7 @@ mod ols;
 mod original;
 mod panel;
 mod rng;
+mod robustness;
 mod stats;
 mod table;
 mod units;
