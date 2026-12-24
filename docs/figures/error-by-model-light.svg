@@ -1,191 +1,27 @@
-<?xml version="1.0" encoding="utf-8" standalone="no"?>
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
-  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="518.4pt" height="259.2pt" viewBox="0 0 518.4 259.2" xmlns="http://www.w3.org/2000/svg" version="1.1">
- <metadata>
-  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-   <cc:Work>
-    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:format>image/svg+xml</dc:format>
-    <dc:creator>
-     <cc:Agent>
-      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
-     </cc:Agent>
-    </dc:creator>
-   </cc:Work>
-  </rdf:RDF>
- </metadata>
- <defs>
-  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
- </defs>
- <g id="figure_1">
-  <g id="patch_1">
-   <path d="M 0 259.2 
-L 518.4 259.2 
-L 518.4 0 
-L 0 0 
-z
-" style="fill: #ffffff"/>
-  </g>
-  <g id="axes_1">
-   <g id="patch_2">
-    <path d="M 82.944 222.912 
-L 222.912 222.912 
-L 222.912 62.208 
-L 82.944 62.208 
-L 82.944 222.912 
-z
-" style="fill: none"/>
-   </g>
-   <g id="matplotlib.axis_1"/>
-   <g id="matplotlib.axis_2">
-    <g id="ytick_1">
-     <g id="line2d_1"/>
-     <g id="text_1">
-      <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #17150f" x="79.444" y="95.5275" transform="rotate(-0 79.444 95.5275)">Naive</text>
-     </g>
-    </g>
-    <g id="ytick_2">
-     <g id="line2d_2"/>
-     <g id="text_2">
-      <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #17150f" x="79.444" y="145.7475" transform="rotate(-0 79.444 145.7475)">DL nowcast</text>
-     </g>
-    </g>
-    <g id="ytick_3">
-     <g id="line2d_3"/>
-     <g id="text_3">
-      <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #17150f" x="79.444" y="195.9675" transform="rotate(-0 79.444 195.9675)">Seasonal</text>
-     </g>
-    </g>
-   </g>
-   <g id="patch_3">
-    <path d="M 82.944 78.5295 
-L 119.891589 78.5295 
-L 119.891589 106.1505 
-L 82.944 106.1505 
-z
-" clip-path="url(#p3152ff6ec4)" style="fill: #7a756b"/>
-   </g>
-   <g id="patch_4">
-    <path d="M 82.944 128.7495 
-L 185.364446 128.7495 
-L 185.364446 156.3705 
-L 82.944 156.3705 
-z
-" clip-path="url(#p3152ff6ec4)" style="fill: #c2410c"/>
-   </g>
-   <g id="patch_5">
-    <path d="M 82.944 178.9695 
-L 190.228345 178.9695 
-L 190.228345 206.5905 
-L 82.944 206.5905 
-z
-" clip-path="url(#p3152ff6ec4)" style="fill: #a29c8f"/>
-   </g>
-   <g id="patch_6">
-    <path d="M 82.944 222.912 
-L 222.912 222.912 
-" style="fill: none; stroke: #7a756b; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
-   </g>
-   <g id="text_4">
-    <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="122.186146" y="94.805332" transform="rotate(-0 122.186146 94.805332)">12.8%</text>
-   </g>
-   <g id="text_5">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="187.659004" y="145.025332" transform="rotate(-0 187.659004 145.025332)">35.4%</text>
-   </g>
-   <g id="text_6">
-    <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="192.522902" y="195.245332" transform="rotate(-0 192.522902 195.245332)">37.0%</text>
-   </g>
-   <g id="text_7">
-    <text style="font-weight: 700; font-size: 9px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="82.944" y="54.208" transform="rotate(-0 82.944 54.208)">Revenue per TEU</text>
-   </g>
-  </g>
-  <g id="axes_2">
-   <g id="patch_7">
-    <path d="M 316.224 222.912 
-L 456.192 222.912 
-L 456.192 62.208 
-L 316.224 62.208 
-L 316.224 222.912 
-z
-" style="fill: none"/>
-   </g>
-   <g id="matplotlib.axis_3"/>
-   <g id="matplotlib.axis_4">
-    <g id="ytick_4">
-     <g id="line2d_4"/>
-     <g id="text_8">
-      <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #17150f" x="312.724" y="95.5275" transform="rotate(-0 312.724 95.5275)">Naive</text>
-     </g>
-    </g>
-    <g id="ytick_5">
-     <g id="line2d_5"/>
-     <g id="text_9">
-      <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #17150f" x="312.724" y="145.7475" transform="rotate(-0 312.724 145.7475)">DL nowcast</text>
-     </g>
-    </g>
-    <g id="ytick_6">
-     <g id="line2d_6"/>
-     <g id="text_10">
-      <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: end; fill: #17150f" x="312.724" y="195.9675" transform="rotate(-0 312.724 195.9675)">Seasonal</text>
-     </g>
-    </g>
-   </g>
-   <g id="patch_8">
-    <path d="M 316.224 78.5295 
-L 356.088429 78.5295 
-L 356.088429 106.1505 
-L 316.224 106.1505 
-z
-" clip-path="url(#pe65d1612b1)" style="fill: #7a756b"/>
-   </g>
-   <g id="patch_9">
-    <path d="M 316.224 128.7495 
-L 420.070352 128.7495 
-L 420.070352 156.3705 
-L 316.224 156.3705 
-z
-" clip-path="url(#pe65d1612b1)" style="fill: #c2410c"/>
-   </g>
-   <g id="patch_10">
-    <path d="M 316.224 178.9695 
-L 430.951869 178.9695 
-L 430.951869 206.5905 
-L 316.224 206.5905 
-z
-" clip-path="url(#pe65d1612b1)" style="fill: #a29c8f"/>
-   </g>
-   <g id="patch_11">
-    <path d="M 316.224 222.912 
-L 456.192 222.912 
-" style="fill: none; stroke: #7a756b; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
-   </g>
-   <g id="text_11">
-    <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="358.382986" y="94.805332" transform="rotate(-0 358.382986 94.805332)">13.8%</text>
-   </g>
-   <g id="text_12">
-    <text style="font-weight: 700; font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="422.364909" y="145.025332" transform="rotate(-0 422.364909 145.025332)">35.9%</text>
-   </g>
-   <g id="text_13">
-    <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="433.246426" y="195.245332" transform="rotate(-0 433.246426 195.245332)">39.6%</text>
-   </g>
-   <g id="text_14">
-    <text style="font-weight: 700; font-size: 9px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="316.224" y="54.208" transform="rotate(-0 316.224 54.208)">Revenue</text>
-   </g>
-  </g>
-  <g id="text_15">
-   <text style="font-weight: 700; font-size: 12px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #17150f" x="20.736" y="20.664" transform="rotate(-0 20.736 20.664)">Out-of-sample error, by model</text>
-  </g>
-  <g id="text_16">
-   <text style="font-size: 8.5px; font-family: 'Inter', 'Helvetica', 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #7a756b" x="20.736" y="32.295" transform="rotate(-0 20.736 32.295)">Mean absolute percentage error, pooled over 90 carrier-quarters, out of sample. Lower is better.</text>
-  </g>
- </g>
- <defs>
-  <clipPath id="p3152ff6ec4">
-   <rect x="82.944" y="62.208" width="139.968" height="160.704"/>
-  </clipPath>
-  <clipPath id="pe65d1612b1">
-   <rect x="316.224" y="62.208" width="139.968" height="160.704"/>
-  </clipPath>
- </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="518.4pt" height="259.2pt" viewBox="0 0 518.4 259.2" font-family="Inter, Helvetica, Arial, sans-serif">
+<rect x="0.00" y="0.00" width="518.40" height="259.20" fill="#FFFFFF"/>
+<text x="20.74" y="21.02" font-size="12" fill="#17150F" font-weight="bold">Out-of-sample error, by model</text>
+<text x="20.74" y="32.55" font-size="8.5" fill="#7A756B">Mean absolute percentage error, pooled over 90 carrier-quarters, out of sample. Lower is better.</text>
+<rect x="82.94" y="78.53" width="36.95" height="27.62" fill="#7A756B"/>
+<text x="122.19" y="95.31" font-size="8.5" fill="#17150F">12.8%</text>
+<text x="79.44" y="95.31" font-size="8.5" fill="#17150F" text-anchor="end">Naive</text>
+<rect x="82.94" y="128.75" width="102.42" height="27.62" fill="#C2410C"/>
+<text x="187.66" y="145.53" font-size="8.5" fill="#17150F" font-weight="bold">35.4%</text>
+<text x="79.44" y="145.53" font-size="8.5" fill="#17150F" text-anchor="end">DL nowcast</text>
+<rect x="82.94" y="178.97" width="107.28" height="27.62" fill="#A29C8F"/>
+<text x="192.52" y="195.75" font-size="8.5" fill="#17150F">37.0%</text>
+<text x="79.44" y="195.75" font-size="8.5" fill="#17150F" text-anchor="end">Seasonal</text>
+<text x="82.94" y="54.21" font-size="9" fill="#17150F" font-weight="bold">Revenue per TEU</text>
+<line x1="82.94" y1="222.91" x2="222.91" y2="222.91" stroke="#7A756B" stroke-width="0.8"/>
+<rect x="316.22" y="78.53" width="39.86" height="27.62" fill="#7A756B"/>
+<text x="358.38" y="95.31" font-size="8.5" fill="#17150F">13.8%</text>
+<text x="312.72" y="95.31" font-size="8.5" fill="#17150F" text-anchor="end">Naive</text>
+<rect x="316.22" y="128.75" width="103.85" height="27.62" fill="#C2410C"/>
+<text x="422.36" y="145.53" font-size="8.5" fill="#17150F" font-weight="bold">35.9%</text>
+<text x="312.72" y="145.53" font-size="8.5" fill="#17150F" text-anchor="end">DL nowcast</text>
+<rect x="316.22" y="178.97" width="114.73" height="27.62" fill="#A29C8F"/>
+<text x="433.25" y="195.75" font-size="8.5" fill="#17150F">39.6%</text>
+<text x="312.72" y="195.75" font-size="8.5" fill="#17150F" text-anchor="end">Seasonal</text>
+<text x="316.22" y="54.21" font-size="9" fill="#17150F" font-weight="bold">Revenue</text>
+<line x1="316.22" y1="222.91" x2="456.19" y2="222.91" stroke="#7A756B" stroke-width="0.8"/>
 </svg>
