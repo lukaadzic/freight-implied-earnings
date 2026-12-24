@@ -1,12 +1,12 @@
 # Review guide
 
-Failure in this repo means a published number (README, dashboard, figures) is wrong: a nowcast that saw data not public at the cutoff, or a README figure that no longer matches `research/data/derived/`. TODO(luka): confirm
+Failure in this repo means a published number (README, dashboard, figures) is wrong: a nowcast that saw data not public at the cutoff, or a README figure that no longer matches `research/data/derived/`.
 
 - Every claim needs file:line evidence. Call out patterns, not just single instances.
-- When `panel.py` or `freight.py` changes, check freight still joins on `pub_date <= cutoff_date` and uses first-release ALFRED vintages (`research/src/nowcast/panel.py:54`).
-- When `model.py` changes, check training only uses `_information_set` rows known at the cutoff, no future quarters (`research/src/nowcast/model.py:52`).
+- When `panel.rs` or the freight loader in `data.rs` changes, check freight still joins on `pub_date <= cutoff` and uses first-release ALFRED vintages (`rust/app/src/panel.rs:62`, `rust/app/src/data.rs:182`).
+- When `model.rs` changes, check training only uses `information_set` rows known at the cutoff, no future quarters (`rust/app/src/model.rs:25`).
 - When `research/data/fundamentals/*.csv` changes, check each row has a `source_url` and first-reported figures, and that excluded carriers in `docs/decisions.md` stay excluded.
-- When README numbers change, check `research/data/derived/*.json` was regenerated and `test_readme_numbers.py` still passes without new `ALLOWED` entries.
-- When derived outputs change, check `dashboard/src/data.json` was re-exported with `dashboard/export_data.py`.
-- Skip `uv.lock`, `dashboard/bun.lock`, `dashboard/src/data.json` diffs, `docs/figures/*.svg`, and anything ruff or pytest already checks.
+- When README numbers change, check `research/data/derived/*.json` was regenerated and `rust/app/src/readme_numbers.rs` still passes without new `ALLOWED` entries.
+- When derived outputs change, check `dashboard/src/data.json` was re-exported with `make export`.
+- Skip `rust/app/Cargo.lock`, `dashboard/bun.lock`, `dashboard/src/data.json` diffs, `docs/figures/*.svg`, `rust/app-cases/` recordings, and anything rustfmt, clippy or cargo test already checks.
 - Style and naming are Nits. Five at most.
