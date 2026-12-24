@@ -48,8 +48,12 @@ const pooledPeak = (d: Data) => {
   );
 };
 
-/** An interval printed as one unit, so a line break never lands inside it. */
-const between = (low: string, high: string) => `${low}\u00a0to\u00a0${high}`;
+/** An interval kept on one line. A nowrap span, since Charter has no no-break space glyph. */
+const between = (low: string, high: string) => <span className="nowrap">{low} to {high}</span>;
+
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+/** Small counts spelled out in running text, the way a person writes them. */
+const count = (n: number) => WORDS[n] ?? String(n);
 
 const quarters = (n: number) => (n === 1 ? "a quarter" : `${n} quarters`);
 
@@ -70,48 +74,34 @@ function Argument({ d }: { d: Data }) {
   const bt = d.backtest;
   const peak = pooledPeak(d);
   const p = d.mechanism.lead_lag.by_k.pooled[peak];
-  const n = Math.abs(peak);
-  const span = `${n} quarter${n === 1 ? "" : "s"}`;
+  const span = quarters(Math.abs(peak));
   // Same sign logic as the headline, so the two never contradict each other.
-  const [verb, when] =
+  const [match, when] =
     peak < 0
-      ? ["trails", `${span} earlier`]
+      ? ["lines up best with what they reported", `${span} earlier`]
       : peak > 0
-        ? ["leads", `${span} later`]
+        ? ["lines up best with what they report", `${span} later`]
         : ["moves with them", "in the same quarter"];
+  const ci = bt.boot_ci95_net_ret;
   return (
-    <div className="argument">
+    <div className="short">
+      <h2>The short version</h2>
       <p>
-        <strong>The nowcast loses to doing nothing.</strong> Its revenue error is{" "}
-        {pct(m("dl"))}, against {pct(m("naive"))} for repeating last quarter
-        (Diebold-Mariano {pText(dm.p_value)}, {dm.n} quarters).
+        My nowcast misses revenue by {pct(m("dl"))} on average. Just repeating
+        last quarter misses by {pct(m("naive"))}. That gap holds up under a
+        Diebold-Mariano test ({pText(dm.p_value)}, {dm.n} quarters).
       </p>
       <p>
-        <strong>Because the index {verb}.</strong> Across all carriers, its
-        changes match what carriers reported {when} best: r = {num(p.corr, 2)}, 95% interval {between(num(p.low, 2), num(p.high, 2))}.
+        The problem is timing. Across all {count(d.carriers.length)} carriers, the
+        index {match} {when} (r = {num(p.corr, 2)}, 95% interval {between(num(p.low, 2), num(p.high, 2))}).
+        {peak < 0 && " By the time it moves, the quarter is already in the filings."}
       </p>
       <p>
-        <strong>So there is no trade.</strong> {bt.n_trades} pre-earnings trades
-        made {frac(bt.mean_net_ret.value)} each after costs, with a 95% interval
-        of {between(frac(bt.boot_ci95_net_ret.low), frac(bt.boot_ci95_net_ret.high))}.
+        So there was nothing to trade. I ran {bt.n_trades} pre-earnings trades
+        and they made {frac(bt.mean_net_ret.value)} each after costs, with a 95%
+        interval of {between(frac(ci.low), frac(ci.high))}
+        {ci.low < 0 && ci.high > 0 ? ", which includes zero." : "."}
       </p>
-    </div>
-  );
-}
-
-function Head({
-  id,
-  children,
-  meta,
-}: {
-  id: string;
-  children: string;
-  meta?: string;
-}) {
-  return (
-    <div className="head">
-      <h2 id={id}>{children}</h2>
-      {meta && <span className="meta">{meta}</span>}
     </div>
   );
 }
@@ -145,10 +135,8 @@ function CarrierSection({ d }: { d: Data }) {
     ).join(", ");
 
   return (
-    <section aria-labelledby="carriers-h">
-      <Head id="carriers-h" meta={`${n} quarters out of sample`}>
-        Actual against nowcast, by carrier
-      </Head>
+    <section className="wide-section" aria-labelledby="carriers-h">
+      <h2 id="carriers-h">Carrier by carrier</h2>
       <div className="tabs" role="group" aria-label="Carrier">
         {d.carriers.map((x) => (
           <button
@@ -162,11 +150,12 @@ function CarrierSection({ d }: { d: Data }) {
         ))}
       </div>
       <p className="note">
-        {name}: {n} out-of-sample nowcasts, fiscal periods {range}. Actual
-        series shows all {c.actual.period.length} reported periods in the
-        panel; nowcast series start once the model has enough history.
+        {name}: {n} out-of-sample nowcasts, fiscal periods {range}. The actual
+        line covers all {c.actual.period.length} quarters {name} reported. The
+        forecasts start once the model has enough history to fit.
       </p>
 
+      <div className="pair">
       <figure>
         <figcaption>
           Revenue per TEU, USD, {name} (n = {n}, out of sample)
@@ -196,6 +185,7 @@ function CarrierSection({ d }: { d: Data }) {
           Mean absolute percentage error, revenue: {mapes("revenue")}.
         </p>
       </figure>
+      </div>
     </section>
   );
 }
@@ -238,11 +228,17 @@ function MapeRow({
 
 function AccuracySection({ d }: { d: Data }) {
   const { revenue, rate_per_teu: rate } = d.accuracy;
+  const ids = d.sample.carriers;
+  // Carriers where repeating last quarter has the lowest revenue error of the three forecasts.
+  const naiveWins = ids.filter(
+    (id) => revenue.models.naive.carriers[id].mape === lowest(MODELS.map((m) => revenue.models[m].carriers[id].mape)),
+  ).length;
   return (
     <section aria-labelledby="accuracy-h">
-      <Head id="accuracy-h" meta={`n = ${revenue.models.dl.pooled.n}`}>
-        Forecast accuracy
-      </Head>
+      <h2 id="accuracy-h">
+        Repeating last quarter beat the model{" "}
+        {naiveWins === ids.length ? "for every carrier" : `for ${count(naiveWins)} of ${count(ids.length)} carriers`}
+      </h2>
       <div className="scroll" tabIndex={0} role="region" aria-label="Accuracy table">
         <table>
           <caption>
@@ -368,15 +364,13 @@ function MechanismSection({ m, dlMape }: { m: Mechanism; dlMape: number }) {
   const hl = (c: string) => pt[c]?.half_life_quarters;
   return (
     <section aria-labelledby="mechanism-h">
-      <Head id="mechanism-h" meta={`n = ${p.n} at the peak`}>
-        Why the index misleads
-      </Head>
-      <p className="note">
-        A second study, with its tests and expected results logged before any
-        of its code ran. Correlation of the quarterly freight change with
-        carriers' revenue-per-TEU change k quarters later. Negative k: carriers
-        move first.
+      <h2 id="mechanism-h">Why the index misleads</h2>
+      <p>
+        This was a second study. I wrote down its tests and the results I
+        expected before any of its code ran.
       </p>
+      <div className="mech">
+      <figure>
       <ol className="bars" aria-label="Correlation by lead or lag">
         {ks.map((k) => {
           const c = pooled[k].corr;
@@ -397,32 +391,37 @@ function MechanismSection({ m, dlMape }: { m: Mechanism; dlMape: number }) {
           );
         })}
       </ol>
-      <dl>
-        <dt>Lag</dt>
-        <dd>
+      <figcaption>
+        Correlation of the quarterly freight change with carriers' revenue per
+        TEU change k quarters later, pooled, n = {p.n} at the peak. Negative k
+        means carriers move first.
+      </figcaption>
+      </figure>
+      <div className="findings">
+        <p>
           The index lines up best with what carriers reported{" "}
-          {Math.abs(peak)} quarter{Math.abs(peak) === 1 ? "" : "s"}{" "}
-          {peak < 0 ? "earlier" : "later"}: correlation {num(p.corr, 2)}, 95%
-          interval {between(num(p.low, 2), num(p.high, 2))}
-          {allSame && ", and every carrier peaks at the same lag"}.
-        </dd>
-        <dt>Rematch</dt>
-        <dd>
-          Predicting the change from last quarter's actual cuts revenue error
-          from {pct(dlMape)} to {pct(r.dl_chg.revenue_mape)}, still worse than{" "}
+          {quarters(Math.abs(peak))} {peak < 0 ? "earlier" : "later"}:
+          correlation {num(p.corr, 2)}, 95% interval{" "}
+          {between(num(p.low, 2), num(p.high, 2))}
+          {allSame && ". Every carrier peaks at the same lag"}.
+        </p>
+        <p>
+          I tried fixing the timing by predicting the change from last
+          quarter's actual instead. Revenue error drops from {pct(dlMape)} to{" "}
+          {pct(r.dl_chg.revenue_mape)}, still worse than{" "}
           {pct(r.naive_same_quarters.revenue_mape)} for repeating last quarter
           (Diebold-Mariano {pText(r.dm_vs_naive.p_value)}, {r.dm_vs_naive.n}{" "}
           quarters).
-        </dd>
-        <dt>Speed</dt>
-        <dd>
-          Half-life of a freight move: Maersk{" "}
+        </p>
+        <p>
+          How long a freight move takes to show up, as a half-life: Maersk{" "}
           {hl("maersk") != null ? `${num(hl("maersk")!, 1)} quarters` : "not identified"},
           ZIM {hl("zim") != null ? `${num(hl("zim")!, 1)} quarters` : "not identified"}.
-          The direction fits Maersk's heavier contract book, but the intervals
-          are too wide to call it.
-        </dd>
-      </dl>
+          That ordering fits Maersk's bigger contract book, but the intervals
+          are too wide for me to call it.
+        </p>
+      </div>
+      </div>
     </section>
   );
 }
@@ -452,20 +451,40 @@ function BacktestSection({
       `${num(b.excess_on_signal.slope, 3)}, ${num(b.excess_on_signal.t, 2)}, ${num(b.excess_on_signal.p, 2)}`,
     ],
   ];
+  const ci = b.boot_ci95_net_ret;
   return (
     <section aria-labelledby="backtest-h">
-      <Head id="backtest-h" meta={`${b.n_trades} trades`}>
-        Pre-earnings backtest
-      </Head>
-      <p className="note">
-        Long or short each carrier on the sign of its nowcast surprise against
-        the seasonal baseline. Costs {b.assumptions.cost_bps_per_side} bps per side. Enter at the
-        first close after the cutoff
+      <h2 id="backtest-h">Would it have made money?</h2>
+      <p>
+        Before each earnings date I went long or short the carrier on the sign
+        of its nowcast surprise against the seasonal baseline, measured
+        against an equal-weight basket of the other carriers, paying{" "}
+        {b.assumptions.cost_bps_per_side} bps per side. Entry was the first
+        close after the cutoff
         {cutoffDays !== null && ` (${cutoffDays} trading days before results)`},
-        exit at the first close after the results date, against an equal-weight
-        basket of the other carriers. Trades entered {day(b.first_entry)} to exits{" "}
-        {day(b.last_exit)}.
+        exit the first close after results. Trades ran from {day(b.first_entry)}{" "}
+        to {day(b.last_exit)}.
       </p>
+      <dl className="stats">
+        <div>
+          <dt>Trades</dt>
+          <dd>{b.n_trades}</dd>
+        </div>
+        <div>
+          <dt>Right direction</dt>
+          <dd>{frac(b.hit_rate.value, 1)}</dd>
+        </div>
+        <div>
+          <dt>Average net return</dt>
+          <dd>{frac(b.mean_net_ret.value)}</dd>
+        </div>
+        <div>
+          <dt>95% interval</dt>
+          <dd>{between(frac(ci.low), frac(ci.high))}</dd>
+        </div>
+      </dl>
+      <details>
+        <summary>All backtest numbers</summary>
       <div className="scroll" tabIndex={0} role="region" aria-label="Backtest table">
         <table className="kv">
           <caption>
@@ -481,6 +500,7 @@ function BacktestSection({
           </tbody>
         </table>
       </div>
+      </details>
     </section>
   );
 }
@@ -535,13 +555,11 @@ function RobustnessSection({ r }: { r: Robustness }) {
     </>
   );
   return (
-    <section aria-labelledby="robust-h">
-      <Head
-        id="robust-h"
-        meta={`${r.configs.length} specifications, ${r.placebo.n_draws} placebo draws`}
-      >
-        Robustness
-      </Head>
+    <details className="appendix">
+      <summary>
+        Every robustness check: {r.configs.length} specifications and{" "}
+        {r.placebo.n_draws.toLocaleString("en-US")} placebo draws
+      </summary>
       <p className="note">{sentence(r.note)}</p>
       <div className="scroll" tabIndex={0} role="region" aria-label="Robustness table">
         <table className="wide">
@@ -596,7 +614,7 @@ function RobustnessSection({ r }: { r: Robustness }) {
         </table>
       </div>
       <PlaceboTable p={r.placebo} />
-    </section>
+    </details>
   );
 }
 
@@ -605,9 +623,13 @@ function RobustnessSection({ r }: { r: Robustness }) {
 function Models({ d }: { d: Data }) {
   return (
     <section aria-labelledby="models-h">
-      <Head id="models-h">What is being compared</Head>
-      <dl>
-        <dt>dl</dt>
+      <h2 id="models-h">What I compared</h2>
+      <p>
+        Three forecasts for every carrier quarter, each using only data that
+        was public shortly before the earnings release.
+      </p>
+      <dl className="models">
+        <dt>dl, the model</dt>
         <dd>
           Per-carrier ridge regression of revenue per TEU on lagged monthly
           readings of the BLS deep-sea freight PPI, refit on an expanding
@@ -619,10 +641,7 @@ function Models({ d }: { d: Data }) {
         <dt>seasonal</dt>
         <dd>The same quarter one year earlier.</dd>
       </dl>
-      <p className="note">
-        Every nowcast uses only data public at its cutoff date, shortly before
-        the earnings release. {sentence(d.sample.note)}
-      </p>
+      <p className="note">{sentence(d.sample.note)}</p>
     </section>
   );
 }
@@ -640,19 +659,24 @@ export function App() {
   return (
     <>
       <header>
-        <p className="kicker">Freight-implied earnings</p>
+        <p className="byline">
+          <a href="https://github.com/lukaadzic">Luka Adzic</a>
+          <span>Data through {month(data.sample.last_fiscal_period_end)}</span>
+          <a href={REPO}>Code and data</a>
+        </p>
         <h1>{headline(pooledPeak(data))}</h1>
         <p className="lede">
-          A public freight index should tell you what Maersk, Hapag-Lloyd, COSCO
-          and ZIM are about to report. Point in time, it does{" "}
-          {worseThanNaive ? "worse" : "better"} than repeating last quarter
+          I wanted to know whether a public freight price index could tell you
+          what Maersk, Hapag-Lloyd, COSCO and ZIM will report before they report
+          it. Using only the data you'd have had at the time, it{" "}
+          {worseThanNaive ? "can't. It does worse than just repeating last quarter" : "can. It beats repeating last quarter"}
           {scrambledBetter && ", and scrambling the index makes it better"}.
-          Slide the index to see why.
+          Drag the slider to see why.
         </p>
-        <LagExplorer d={data} />
-        <Argument d={data} />
       </header>
       <main>
+        <LagExplorer d={data} />
+        <Argument d={data} />
         <Models d={data} />
         <CarrierSection d={data} />
         <AccuracySection d={data} />
@@ -671,13 +695,14 @@ export function App() {
       </main>
       <footer>
         <p>
-          Built by <a href="https://github.com/lukaadzic">Luka Adzic</a>. Code,
-          data and method: <a href={REPO}>{REPO.replace("https://", "")}</a>.
+          I'm <a href="https://github.com/lukaadzic">Luka Adzic</a>. The code,
+          data and method are at <a href={REPO}>{REPO.replace("https://", "")}</a>,
+          and every number on this page is rebuilt from them.
         </p>
         <p>
-          Data: company filings for revenue and volume, the BLS producer price
-          index for deep-sea freight via FRED and ALFRED, Yahoo Finance prices.
-          Not investment advice.
+          Revenue and volume come from company filings, the freight index is the
+          BLS producer price index for deep-sea freight (via FRED and ALFRED),
+          and prices are from Yahoo Finance. None of this is investment advice.
         </p>
       </footer>
     </>

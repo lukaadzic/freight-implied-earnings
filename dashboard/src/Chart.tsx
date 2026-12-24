@@ -85,7 +85,7 @@ export function Chart({ series, label, divisor = 1, prefix = "", suffix = "" }: 
           return (
             <span key={s.kind} className={`key ${s.kind}`}>
               {s.name}
-              {hover && <b>{p ? fmt(p.v) : "–"}</b>}
+              {hover && <b>{p ? fmt(p.v) : "none"}</b>}
             </span>
           );
         })}

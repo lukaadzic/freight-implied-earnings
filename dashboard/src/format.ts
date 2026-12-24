@@ -49,7 +49,7 @@ const CONFIG_LABELS: Record<string, string> = {
   cutoff_10: "Cutoff 10 days",
   lags_3: "3 monthly lags",
   lags_9: "9 monthly lags",
-  ex_2020_2022: "Scored without 2020\u20132022",
+  ex_2020_2022: "Scored without 2020-2022",
 };
 
 export const configLabel = ({ name }: { name: string }) =>
