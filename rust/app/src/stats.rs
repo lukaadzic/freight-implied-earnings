@@ -80,8 +80,8 @@ pub fn t_sf(t: f64, df: f64) -> f64 {
     if t >= 0.0 { tail } else { 1.0 - tail }
 }
 
-/// pandas groupby `mean`: Kahan-compensated sum in row order, then divide.
-pub fn kahan_mean(values: &[f64]) -> f64 {
+/// pandas groupby `sum`: Kahan-compensated, in row order.
+pub fn kahan_sum(values: &[f64]) -> f64 {
     let (mut sum, mut compensation) = (0.0, 0.0);
     for &v in values {
         let y = v - compensation;
@@ -92,7 +92,12 @@ pub fn kahan_mean(values: &[f64]) -> f64 {
         }
         sum = t;
     }
-    sum / values.len() as f64
+    sum
+}
+
+/// pandas groupby `mean`: the Kahan sum, then divide.
+pub fn kahan_mean(values: &[f64]) -> f64 {
+    kahan_sum(values) / values.len() as f64
 }
 
 /// pandas `Series.var()` (ddof 1): pairwise-summed mean, then pairwise sum of squares.
@@ -101,6 +106,63 @@ pub fn var(values: &[f64]) -> f64 {
     let avg = crate::num::sum(values) / n;
     let squares: Vec<f64> = values.iter().map(|v| (avg - v) * (avg - v)).collect();
     crate::num::sum(&squares) / (n - 1.0)
+}
+
+/// erfc(z), series below 2 and a continued fraction (modified Lentz) above.
+fn erfc(z: f64) -> f64 {
+    if z < 0.0 {
+        return 2.0 - erfc(-z);
+    }
+    let front = (-z * z).exp() / std::f64::consts::PI.sqrt();
+    if z < 2.0 {
+        // erf(z) = 2/sqrt(pi) e^(-z^2) sum z^(2n+1) 2^n / (2n+1)!!, every term positive
+        let (mut term, mut total) = (z, z);
+        for n in 1..200 {
+            term *= 2.0 * z * z / f64::from(2 * n + 1);
+            total += term;
+            if term < total * 1e-17 {
+                break;
+            }
+        }
+        return 1.0 - 2.0 * front * total;
+    }
+    // erfc(z) = e^(-z^2)/sqrt(pi) / (z + (1/2)/(z + 1/(z + (3/2)/(z + ...))))
+    let (mut f, mut c, mut d) = (z, z, 0.0);
+    for k in 1..200 {
+        let a = f64::from(k) / 2.0;
+        d = 1.0 / (z + a * d);
+        c = z + a / c;
+        f *= c * d;
+        if (c * d - 1.0).abs() < 1e-16 {
+            break;
+        }
+    }
+    front / f
+}
+
+/// scipy `stats.norm.sf`.
+pub fn norm_sf(x: f64) -> f64 {
+    0.5 * erfc(x / std::f64::consts::SQRT_2)
+}
+
+/// numpy `percentile(values, pct)`, the default linear method. NaN if any value is NaN.
+pub fn percentile(values: &[f64], pct: f64) -> f64 {
+    if values.is_empty() || values.iter().any(|v| v.is_nan()) {
+        return f64::NAN;
+    }
+    let mut v = values.to_vec();
+    v.sort_by(f64::total_cmp);
+    let n = v.len();
+    let index = (n - 1) as f64 * (pct / 100.0);
+    let below = index.floor();
+    let (a, b) = (v[below as usize], v[(below as usize + 1).min(n - 1)]);
+    let (gamma, diff) = (index - below, b - a);
+    // numpy's _lerp interpolates from whichever end is nearer
+    if gamma >= 0.5 {
+        b - diff * (1.0 - gamma)
+    } else {
+        a + diff * gamma
+    }
 }
 
 #[cfg(test)]
@@ -124,5 +186,18 @@ mod tests {
         ));
         assert!(close(t_sf(0.0, 10.0), 0.5));
         assert!(close(t_sf(-1.0, 3.0) + t_sf(1.0, 3.0), 1.0));
+    }
+
+    #[test]
+    fn norm_and_percentile_match_scipy_and_numpy() {
+        // backtest_summary.json: excess_on_signal t and p
+        assert!(close(2.0 * norm_sf(0.9761419374963415), 0.3289941315399175));
+        assert!(close(norm_sf(0.0), 0.5));
+        assert!(close(norm_sf(3.0), 0.0013498980316300946));
+        assert!(close(norm_sf(-1.0) + norm_sf(1.0), 1.0));
+        let v = [3.0, 1.0, 4.0, 1.0, 5.0];
+        assert_eq!(percentile(&v, 50.0), 3.0);
+        assert_eq!(percentile(&v, 2.5), 1.0);
+        assert!(close(percentile(&v, 97.5), 4.9));
     }
 }
