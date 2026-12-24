@@ -229,3 +229,242 @@ pub fn summarize(book: &[Trade], n_boot: usize, seed: u32) -> Value {
         },
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() <= 1e-12
+    }
+
+    fn fpe() -> Date {
+        Date::from_ymd(2025, 3, 31)
+    }
+
+    fn day(s: &str) -> Date {
+        Date::parse(s).unwrap()
+    }
+
+    /// rows: (carrier, seasonal, dl, cutoff, report) -> nowcasts and panel rows.
+    fn make_inputs(rows: &[(&str, f64, f64, &str, &str)]) -> (Vec<Nowcast>, Vec<PanelRow>) {
+        let (mut nowcasts, mut panel) = (Vec::new(), Vec::new());
+        for &(carrier, seasonal, dl, cutoff, report) in rows {
+            for (model, pred) in [("seasonal", seasonal), ("dl", dl)] {
+                nowcasts.push(Nowcast {
+                    carrier: carrier.into(),
+                    fiscal_period_end: fpe(),
+                    cutoff_date: day(cutoff),
+                    model,
+                    revenue_pred_usd: pred,
+                    rate_per_teu_pred_usd: 1.0,
+                });
+            }
+            panel.push(PanelRow {
+                carrier: carrier.into(),
+                fiscal_period_end: fpe(),
+                report_date: day(report),
+                cutoff_date: day(cutoff),
+                rate_per_teu_usd: 0.0,
+                revenue_usd: 0.0,
+                volume_teu: 0.0,
+                freight_lags: Vec::new(),
+            });
+        }
+        (nowcasts, panel)
+    }
+
+    /// series: carrier -> [(date, close)], each in date order.
+    fn make_prices(series: &[(&'static str, Vec<(String, f64)>)]) -> Vec<Price> {
+        series
+            .iter()
+            .flat_map(|(carrier, s)| {
+                s.iter().map(|(d, px)| Price {
+                    carrier,
+                    date: day(d),
+                    adj_close_usd: *px,
+                })
+            })
+            .collect()
+    }
+
+    // 2025-03-03 is a Monday; cutoff Wed 03-05 (trading day), report Mon 03-10
+    const DAYS: [&str; 6] = [
+        "2025-03-04",
+        "2025-03-05",
+        "2025-03-06",
+        "2025-03-07",
+        "2025-03-10",
+        "2025-03-11",
+    ];
+
+    fn on_days(closes: [f64; 6]) -> Vec<(String, f64)> {
+        DAYS.iter().map(|d| d.to_string()).zip(closes).collect()
+    }
+
+    /// pandas `bdate_range(start, end)`, inclusive.
+    fn weekdays(start: &str, end: &str) -> Vec<String> {
+        (day(start).0..=day(end).0)
+            .map(Date)
+            .filter(|d| d.is_weekday())
+            .map(|d| d.to_string())
+            .collect()
+    }
+
+    fn two_carriers() -> Vec<Trade> {
+        let (nowcasts, panel) = make_inputs(&[
+            ("a", 100.0, 110.0, "2025-03-05", "2025-03-10"),
+            ("b", 100.0, 90.0, "2025-03-05", "2025-03-10"),
+        ]);
+        let prices = make_prices(&[
+            ("a", on_days([10.0, 10.0, 10.0, 10.0, 10.0, 11.0])),
+            ("b", on_days([20.0, 20.0, 20.0, 20.0, 20.0, 19.0])),
+        ]);
+        trades(&nowcasts, &panel, &prices)
+    }
+
+    #[test]
+    fn toy_return_math() {
+        let out = two_carriers();
+        let (a, b) = (&out[0], &out[1]);
+        assert_eq!((a.carrier.as_str(), b.carrier.as_str()), ("a", "b"));
+        // a: entry 03-06 close 10, exit 03-11 close 11 -> +10%; b: 20 -> 19 -> -5%
+        assert!(close(a.signal, 0.10));
+        assert!(close(b.signal, -0.10));
+        assert_eq!(a.position, 1);
+        assert_eq!(b.position, -1);
+        assert!(close(a.gross_ret, 0.10 - (-0.05)));
+        assert!(close(b.gross_ret, -(-0.05 - 0.10)));
+        assert_eq!(a.entry_date, day("2025-03-06"));
+        assert_eq!(a.exit_date, day("2025-03-11"));
+    }
+
+    #[test]
+    fn costs_subtract_two_sides() {
+        // COST_BPS_PER_SIDE is 25: 25 bps on entry plus 25 on exit
+        for t in two_carriers() {
+            assert!(close(t.gross_ret - t.net_ret, 0.005));
+        }
+    }
+
+    #[test]
+    fn trade_dates_strictly_after_cutoff_and_report() {
+        // a trading day, then a Saturday
+        for (cutoff, entry) in [("2025-03-05", "2025-03-06"), ("2025-03-08", "2025-03-10")] {
+            let (nowcasts, panel) = make_inputs(&[
+                ("a", 100.0, 110.0, cutoff, "2025-03-10"),
+                ("b", 100.0, 90.0, cutoff, "2025-03-10"),
+            ]);
+            let prices = make_prices(&[("a", on_days([10.0; 6])), ("b", on_days([20.0; 6]))]);
+            let out = trades(&nowcasts, &panel, &prices);
+            assert_eq!(out.len(), 2);
+            for t in &out {
+                assert!(t.entry_date > day(cutoff));
+                assert!(t.exit_date > day("2025-03-10"));
+                assert_eq!(t.entry_date, day(entry));
+            }
+        }
+    }
+
+    #[test]
+    fn benchmark_uses_last_close_on_or_before_for_holiday_peer() {
+        let (nowcasts, panel) = make_inputs(&[
+            ("a", 100.0, 110.0, "2025-03-05", "2025-03-10"),
+            ("b", 100.0, 100.0, "2025-03-05", "2025-03-10"),
+        ]);
+        // b is closed on the entry day 03-06 and trades 03-05 at 20; exit 03-11 at 22
+        let b = [
+            ("2025-03-04", 18.0),
+            ("2025-03-05", 20.0),
+            ("2025-03-07", 21.0),
+            ("2025-03-10", 21.0),
+            ("2025-03-11", 22.0),
+        ];
+        let prices = make_prices(&[
+            ("a", on_days([10.0; 6])),
+            ("b", b.iter().map(|&(d, px)| (d.to_string(), px)).collect()),
+        ]);
+        let out = trades(&nowcasts, &panel, &prices);
+        // b has zero signal so only a trades; benchmark = b from 03-05 close (20) to 03-11 (22) = +10%
+        assert_eq!(out.len(), 1);
+        assert!(close(out[0].gross_ret, 0.0 - 0.10));
+    }
+
+    #[test]
+    fn zero_signal_makes_no_trade() {
+        let (nowcasts, panel) = make_inputs(&[
+            ("a", 100.0, 100.0, "2025-03-05", "2025-03-10"),
+            ("b", 100.0, 90.0, "2025-03-05", "2025-03-10"),
+        ]);
+        let prices = make_prices(&[("a", on_days([10.0; 6])), ("b", on_days([20.0; 6]))]);
+        let carriers: Vec<String> = trades(&nowcasts, &panel, &prices)
+            .into_iter()
+            .map(|t| t.carrier)
+            .collect();
+        assert_eq!(carriers, ["b"]);
+    }
+
+    #[test]
+    fn zim_excluded_from_deal_date() {
+        // entry Fri 02-13 is kept, entry Mon 02-16 is not
+        for (cutoff, kept) in [("2026-02-12", true), ("2026-02-13", false)] {
+            let (nowcasts, panel) = make_inputs(&[("zim", 100.0, 110.0, cutoff, "2026-02-19")]);
+            let days = weekdays("2026-02-09", "2026-02-24");
+            let flat = |px: f64| days.iter().map(|d| (d.clone(), px)).collect();
+            let prices = make_prices(&[("zim", flat(10.0)), ("a", flat(20.0))]);
+            assert_eq!(!trades(&nowcasts, &panel, &prices).is_empty(), kept);
+        }
+    }
+
+    #[test]
+    fn zim_not_a_peer_after_deal_date() {
+        // entry 02-16
+        let (nowcasts, panel) = make_inputs(&[("a", 100.0, 110.0, "2026-02-13", "2026-02-19")]);
+        let days = weekdays("2026-02-09", "2026-02-24");
+        let exit_day = "2026-02-20";
+        let flat = |px: f64| days.iter().map(|d| (d.clone(), px)).collect();
+        let b = days
+            .iter()
+            .map(|d| (d.clone(), if d.as_str() >= exit_day { 22.0 } else { 20.0 }))
+            .collect();
+        let prices = make_prices(&[("a", flat(10.0)), ("b", b), ("zim", flat(10.0))]);
+        // b +10%; zim 0% would pull the basket to +5%
+        assert!(close(
+            trades(&nowcasts, &panel, &prices)[0].gross_ret,
+            -0.10
+        ));
+    }
+
+    #[test]
+    fn bootstrap_deterministic_for_fixed_seed() {
+        // fixed stand-ins for the Python test's rng.normal draws
+        let signal = [
+            0.35, -1.2, 0.8, 0.05, -0.4, 1.6, -0.9, 0.2, 1.1, -0.3, 0.6, -1.5,
+        ];
+        let gross = [
+            0.04, -0.03, 0.07, 0.01, -0.06, 0.09, 0.02, -0.01, 0.05, 0.03, -0.04, 0.06,
+        ];
+        let quarters =
+            [(3, 31), (6, 30), (9, 30), (12, 31)].map(|(m, d)| Date::from_ymd(2024, m, d));
+        let book: Vec<Trade> = (0..12)
+            .map(|i| Trade {
+                carrier: ["a", "b", "c"][i / 4].into(),
+                fiscal_period_end: quarters[i % 4],
+                signal: signal[i],
+                position: 1,
+                entry_date: quarters[i % 4],
+                exit_date: quarters[i % 4],
+                gross_ret: gross[i],
+                net_ret: gross[i] - 0.005,
+            })
+            .collect();
+        let first = summarize(&book, 200, 3);
+        let again = summarize(&book, 200, 3);
+        assert_eq!(first, again);
+        assert_eq!(first["n_trades"], 12);
+        assert_eq!(first["n_quarters"], 4);
+        let mean = first["mean_net_ret"]["value"].as_f64().unwrap();
+        assert!(first["boot_ci95_net_ret"]["low"].as_f64().unwrap() < mean);
+        assert!(first["boot_ci95_net_ret"]["high"].as_f64().unwrap() > mean);
+    }
+}

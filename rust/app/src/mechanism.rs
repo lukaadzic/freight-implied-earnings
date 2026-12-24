@@ -370,3 +370,178 @@ pub fn run(panel: &[PanelRow], freight: &[Freight]) -> Result<()> {
     println!("wrote {}", path.display());
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Uniform draws scaled to mean 0 and variance 1. The tests only need some noise, not
+    /// numpy's normal stream.
+    fn noise(rng: &mut Rng, n: usize) -> Vec<f64> {
+        (0..n)
+            .map(|_| ((rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64 - 0.5) * 12f64.sqrt())
+            .collect()
+    }
+
+    fn quarter(carrier: &str, q: i32) -> Quarter<'_> {
+        Quarter {
+            carrier,
+            q,
+            log_freight: f64::NAN,
+            log_rate: f64::NAN,
+            d_freight: f64::NAN,
+            d_rate: f64::NAN,
+            prev_log_rate: f64::NAN,
+        }
+    }
+
+    /// One carrier, 40 quarters, rate a known function of the freight lags; test_model.py's
+    /// make_panel.
+    fn make_panel() -> Vec<PanelRow> {
+        let mut rng = Rng::new(0);
+        (0..40)
+            .map(|i| {
+                let freight: Vec<f64> = noise(&mut rng, 6)
+                    .iter()
+                    .map(|z| 100.0 + 10.0 * z)
+                    .collect();
+                let rate = 500.0
+                    + 2.0 * num::mean(&freight[..3])
+                    + num::mean(&freight[3..])
+                    + 0.01 * noise(&mut rng, 1)[0];
+                let (y, q) = (2010 + i / 4, (i % 4) as u32 + 1);
+                let end = Date::from_ymd(y, q * 3, if q == 1 || q == 4 { 31 } else { 30 });
+                let report_date = Date(end.0 + 40);
+                let volume = 100.0 + i as f64;
+                PanelRow {
+                    carrier: "maersk".into(),
+                    fiscal_period_end: end,
+                    report_date,
+                    cutoff_date: report_date.minus_weekdays(5),
+                    rate_per_teu_usd: rate,
+                    revenue_usd: rate * volume,
+                    volume_teu: volume,
+                    freight_lags: freight,
+                }
+            })
+            .collect()
+    }
+
+    fn rate_at(nowcasts: &[Nowcast], end: Date) -> f64 {
+        nowcasts
+            .iter()
+            .find(|n| n.fiscal_period_end == end)
+            .expect("a nowcast for the quarter")
+            .rate_per_teu_pred_usd
+    }
+
+    #[test]
+    fn lead_lag_peaks_at_the_shift() {
+        let x = noise(&mut Rng::new(0), 60);
+        for lag in [2i32, -2] {
+            // the carrier repeats freight `lag` quarters later, so freight leads when lag > 0
+            let y: Vec<f64> = (0..60)
+                .map(|i| x[(i - lag).rem_euclid(60) as usize])
+                .collect();
+            let series: Vec<Quarter> = (5..55)
+                .map(|i| Quarter {
+                    d_freight: x[i],
+                    d_rate: y[i],
+                    ..quarter("maersk", 2010 * 12 + 3 + 3 * (i as i32 - 5))
+                })
+                .collect();
+            let out = lead_lag(&series);
+            let pooled = out["pooled"].as_object().unwrap();
+            let corr = |k: &str| pooled[k]["corr"].as_f64().unwrap();
+            let best = pooled
+                .keys()
+                .max_by(|a, b| corr(a).total_cmp(&corr(b)))
+                .unwrap();
+            assert_eq!(*best, lag.to_string());
+            assert!((corr(best) - 1.0).abs() < 1e-9, "{}", corr(best));
+        }
+    }
+
+    #[test]
+    fn pass_through_recovers_lambda_and_half_life() {
+        let (n, lam) = (600, 0.7);
+        let mut rng = Rng::new(1);
+        let freight = noise(&mut rng, n);
+        let shocks = noise(&mut rng, n);
+        let mut rate = vec![0.0; n];
+        for t in 1..n {
+            rate[t] = lam * rate[t - 1] + 0.3 * freight[t] + 0.1 * shocks[t];
+        }
+        let series: Vec<Quarter> = (0..n)
+            .map(|t| Quarter {
+                log_freight: freight[t],
+                log_rate: rate[t],
+                prev_log_rate: if t == 0 { f64::NAN } else { rate[t - 1] },
+                ..quarter("zim", t as i32)
+            })
+            .collect();
+        let out = &pass_through(&series)["zim"];
+        let get = |k: &str| out[k].as_f64().unwrap();
+        assert!((get("lambda") - lam).abs() < 0.05, "{out}");
+        assert!((get("b") - 0.3).abs() < 0.05, "{out}");
+        let half_life = 0.5f64.ln() / lam.ln();
+        assert!(
+            (get("half_life_quarters") - half_life).abs() < 0.15 * half_life,
+            "{out}"
+        );
+        assert_eq!(out["n"], n - 1);
+    }
+
+    #[test]
+    fn dl_chg_ignores_quarters_reported_after_the_cutoff() {
+        let t = 20;
+        let late = || {
+            let mut p = make_panel();
+            p[t - 1].report_date = Date(p[t].cutoff_date.0 + 1);
+            p[t - 1].rate_per_teu_usd = 1e9;
+            p[t - 1].revenue_usd = 1e9;
+            p
+        };
+        let panel = late();
+        let quarter = panel[t].fiscal_period_end;
+        let kept = rate_at(&dl_chg(&panel, 8, config::RIDGE_ALPHA), quarter);
+        let mut without = late();
+        without.remove(t - 1);
+        let dropped = rate_at(&dl_chg(&without, 8, config::RIDGE_ALPHA), quarter);
+        assert!(
+            (kept - dropped).abs() <= 1e-6 * dropped.abs(),
+            "{kept} {dropped}"
+        );
+        assert!(
+            kept < 1e4,
+            "anchored on the t-2 rate, not the 1e9 row: {kept}"
+        );
+    }
+
+    #[test]
+    fn dl_chg_later_rows_do_not_change_earlier_predictions() {
+        let panel = make_panel();
+        let last = panel[29].fiscal_period_end;
+        let fields = |n: &Nowcast| {
+            (
+                n.carrier.clone(),
+                n.fiscal_period_end,
+                n.cutoff_date,
+                n.model,
+                n.revenue_pred_usd,
+                n.rate_per_teu_pred_usd,
+            )
+        };
+        let full: Vec<_> = dl_chg(&panel, 8, config::RIDGE_ALPHA)
+            .iter()
+            .filter(|n| n.fiscal_period_end <= last)
+            .map(fields)
+            .collect();
+        let head: Vec<_> = dl_chg(&panel[..30], 8, config::RIDGE_ALPHA)
+            .iter()
+            .map(fields)
+            .collect();
+        assert!(!head.is_empty());
+        assert_eq!(head, full);
+    }
+}

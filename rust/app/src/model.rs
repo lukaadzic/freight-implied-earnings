@@ -268,3 +268,173 @@ pub fn read_table() -> crate::data::Result<Vec<Nowcast>> {
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::RIDGE_ALPHA;
+    use crate::rng::Rng;
+
+    const N: usize = 40;
+
+    /// Box-Muller on the crate's PCG64. numpy's ziggurat normals aren't ported, so the draws
+    /// differ from `make_panel` in test_model.py; the tests only need some noisy panel.
+    fn normal(rng: &mut Rng, mean: f64, sd: f64) -> f64 {
+        let uniform = |rng: &mut Rng| (rng.next_u64() >> 11) as f64 / (1u64 << 53) as f64;
+        let (u1, u2) = (1.0 - uniform(rng), uniform(rng));
+        mean + sd * (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
+    }
+
+    fn quarter_end(i: usize) -> Date {
+        let (m, d) = [(3, 31), (6, 30), (9, 30), (12, 31)][i % 4];
+        Date::from_ymd(2010 + (i / 4) as i32, m, d)
+    }
+
+    /// Rate per TEU is exactly 500 + 2 * (mean of lags 0-2) + (mean of lags 3-5), plus tiny noise.
+    fn make_panel(n: usize, lags: usize) -> Vec<PanelRow> {
+        let mut rng = Rng::new(0);
+        let freight: Vec<Vec<f64>> = (0..n)
+            .map(|_| (0..lags).map(|_| normal(&mut rng, 100.0, 10.0)).collect())
+            .collect();
+        (0..n)
+            .map(|i| {
+                let f = &freight[i];
+                let mean = |s: &[f64]| s.iter().sum::<f64>() / s.len() as f64;
+                let rate = 500.0
+                    + 2.0 * mean(&f[..3])
+                    + mean(&f[3..lags.min(6)])
+                    + normal(&mut rng, 0.0, 0.01);
+                let volume = 100.0 + i as f64;
+                let end = quarter_end(i);
+                let report = Date(end.0 + 40);
+                PanelRow {
+                    carrier: "maersk".to_string(),
+                    fiscal_period_end: end,
+                    report_date: report,
+                    cutoff_date: report.minus_weekdays(5),
+                    rate_per_teu_usd: rate,
+                    revenue_usd: rate * volume,
+                    volume_teu: volume,
+                    freight_lags: f.clone(),
+                }
+            })
+            .collect()
+    }
+
+    fn rows<'a>(nowcasts: &'a [Nowcast], model: &str) -> Vec<&'a Nowcast> {
+        nowcasts.iter().filter(|n| n.model == model).collect()
+    }
+
+    fn at<'a>(nowcasts: &'a [Nowcast], model: &str, end: Date) -> &'a Nowcast {
+        nowcasts
+            .iter()
+            .find(|n| n.model == model && n.fiscal_period_end == end)
+            .unwrap()
+    }
+
+    #[test]
+    fn dl_recovers_lag_weights() {
+        let panel = make_panel(N, 6);
+        let nowcasts = fit_predict(&panel, 8, 1e-6);
+        let dl = rows(&nowcasts, "dl");
+        for n in &dl[dl.len() - 10..] {
+            let truth = panel
+                .iter()
+                .find(|r| r.fiscal_period_end == n.fiscal_period_end)
+                .unwrap()
+                .rate_per_teu_usd;
+            let rel_err = (n.rate_per_teu_pred_usd / truth - 1.0).abs();
+            assert!(rel_err < 0.01, "{}: {rel_err}", n.fiscal_period_end);
+        }
+    }
+
+    #[test]
+    fn later_rows_do_not_change_earlier_predictions() {
+        let full = fit_predict(&make_panel(N, 6), 8, RIDGE_ALPHA);
+        let mut cut = make_panel(N, 6);
+        cut.truncate(30);
+        let head = fit_predict(&cut, 8, RIDGE_ALPHA);
+        let last = cut[29].fiscal_period_end;
+        let key = |n: &Nowcast| {
+            (
+                n.carrier.clone(),
+                n.fiscal_period_end,
+                n.cutoff_date,
+                n.model,
+                n.revenue_pred_usd,
+                n.rate_per_teu_pred_usd,
+            )
+        };
+        let expected: Vec<_> = full
+            .iter()
+            .filter(|n| n.fiscal_period_end <= last)
+            .map(key)
+            .collect();
+        assert_eq!(head.iter().map(key).collect::<Vec<_>>(), expected);
+    }
+
+    #[test]
+    fn quarter_reported_after_cutoff_is_not_used() {
+        let panel = make_panel(N, 6);
+        let t = 20;
+        let late = || {
+            let mut late = make_panel(N, 6);
+            late[t - 1].report_date = Date(late[t].cutoff_date.0 + 1);
+            late[t - 1].rate_per_teu_usd = 1e9;
+            late[t - 1].revenue_usd = 1e9;
+            late
+        };
+
+        let quarter = panel[t].fiscal_period_end;
+        let late_nowcasts = fit_predict(&late(), 8, RIDGE_ALPHA);
+        let naive = at(&late_nowcasts, "naive", quarter);
+        assert_eq!(naive.rate_per_teu_pred_usd, panel[t - 2].rate_per_teu_usd);
+        assert_eq!(naive.revenue_pred_usd, panel[t - 2].revenue_usd);
+
+        let mut without = late();
+        without.remove(t - 1);
+        let without_nowcasts = fit_predict(&without, 8, RIDGE_ALPHA);
+        let dl_late = at(&late_nowcasts, "dl", quarter).rate_per_teu_pred_usd;
+        let dl_without = at(&without_nowcasts, "dl", quarter).rate_per_teu_pred_usd;
+        assert!((dl_late - dl_without).abs() <= 1e-9 * dl_without.abs());
+    }
+
+    #[test]
+    fn no_output_without_seasonal_row_or_enough_history() {
+        let panel = make_panel(N, 6);
+        let quarters: Vec<Date> = fit_predict(&panel, 8, RIDGE_ALPHA)
+            .iter()
+            .map(|n| n.fiscal_period_end)
+            .collect();
+        assert_eq!(quarters.iter().min(), Some(&panel[8].fiscal_period_end));
+
+        let mut gap = make_panel(N, 6);
+        gap.remove(4); // quarter 8 now has no same quarter last year
+        let gap_quarters: Vec<Date> = fit_predict(&gap, 8, RIDGE_ALPHA)
+            .iter()
+            .map(|n| n.fiscal_period_end)
+            .collect();
+        assert!(!gap_quarters.contains(&panel[8].fiscal_period_end));
+        assert!(gap_quarters.contains(&panel[9].fiscal_period_end));
+    }
+
+    #[test]
+    fn every_model_covers_the_same_quarters() {
+        let nowcasts = fit_predict(&make_panel(N, 6), 8, RIDGE_ALPHA);
+        let quarters = |model: &str| {
+            rows(&nowcasts, model)
+                .iter()
+                .map(|n| n.fiscal_period_end)
+                .collect::<Vec<_>>()
+        };
+        assert!(!quarters("dl").is_empty());
+        assert_eq!(quarters("naive"), quarters("seasonal"));
+        assert_eq!(quarters("seasonal"), quarters("dl"));
+    }
+
+    #[test]
+    #[should_panic(expected = "multiple of 3")]
+    fn lag_count_must_be_a_multiple_of_three() {
+        fit_predict(&make_panel(N, 4), 8, RIDGE_ALPHA);
+    }
+}

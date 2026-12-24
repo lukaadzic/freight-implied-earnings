@@ -222,3 +222,174 @@ pub fn run() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    use crate::data::{Freight, Fundamental, Price};
+    use crate::date::Date;
+
+    const FIXTURE_CARRIERS: [&str; 3] = ["cosco", "maersk", "zim"];
+
+    /// Quarterly fundamentals 2016-2024 tied to a monthly freight index, and weekday closes
+    /// whose path differs by carrier, so peers move the benchmark.
+    fn inputs() -> Inputs {
+        let freight: Vec<Freight> = (0..138)
+            .map(|i| {
+                let obs = Date::from_ymd(2014 + i / 12, (i % 12) as u32 + 1, 1);
+                Freight {
+                    obs_date: obs,
+                    pub_date: Date(obs.0 + 45),
+                    value: 100.0 + 30.0 * (f64::from(i) * 0.5).sin() + f64::from(i),
+                }
+            })
+            .collect();
+        let mut fundamentals = Vec::new();
+        for (c, carrier) in FIXTURE_CARRIERS.iter().enumerate() {
+            for q in 0..36 {
+                let (y, m) = (2016 + q / 4, (q % 4) as u32 * 3 + 3);
+                let end = Date(Date::from_ymd(y + i32::from(m == 12), m % 12 + 1, 1).0 - 1);
+                let index = freight[(y - 2014) as usize * 12 + m as usize - 1].value;
+                let rate = 800.0 + 4.0 * index + 50.0 * c as f64 + 20.0 * f64::from(q % 4);
+                let volume = 1e6 * (1.0 + 0.01 * f64::from(q) + 0.2 * c as f64);
+                fundamentals.push(Fundamental {
+                    carrier: carrier.to_string(),
+                    fiscal_period_end: end,
+                    report_date: Date(end.0 + 40),
+                    revenue_usd: rate * volume,
+                    volume_teu: volume,
+                });
+            }
+        }
+        let days = (Date::from_ymd(2015, 6, 1).0..=Date::from_ymd(2025, 6, 30).0)
+            .map(Date)
+            .filter(|d| d.is_weekday());
+        let prices = FIXTURE_CARRIERS
+            .iter()
+            .enumerate()
+            .flat_map(|(c, &carrier)| {
+                days.clone().map(move |date| Price {
+                    carrier,
+                    date,
+                    adj_close_usd: 10.0
+                        * (c as f64 + 1.0)
+                        * (1.0 + 0.2 * (f64::from(date.0) * (0.03 + 0.02 * c as f64)).sin()),
+                })
+            })
+            .collect();
+        Inputs {
+            fundamentals,
+            freight,
+            prices,
+        }
+    }
+
+    fn nowcasts(rows: &[panel::PanelRow]) -> Vec<model::Nowcast> {
+        model::fit_predict(rows, config::MIN_TRAIN_QUARTERS, config::RIDGE_ALPHA)
+    }
+
+    fn year(n: &model::Nowcast) -> i32 {
+        n.fiscal_period_end.ymd().0
+    }
+
+    #[test]
+    fn shuffle_keeps_values_and_dates() {
+        // run() permutes only the values; obs_date and pub_date are never reassigned
+        let values: Vec<f64> = (0..12).map(f64::from).collect();
+        let out = Rng::new(SEED).permutation(&values);
+        let mut sorted = out.clone();
+        sorted.sort_by(f64::total_cmp);
+        assert_eq!(sorted, values);
+        assert_ne!(out, values);
+    }
+
+    #[test]
+    fn drop_years_removes_only_those_years_from_scoring() {
+        let inputs = inputs();
+        let rows = panel::build(5, 6, &inputs);
+        let all = nowcasts(&rows);
+        let all_years: BTreeSet<i32> = all.iter().map(year).collect();
+        assert!(BOOM_YEARS.iter().all(|y| all_years.contains(y)));
+        let kept: Vec<model::Nowcast> = all
+            .into_iter()
+            .filter(|n| !BOOM_YEARS.contains(&year(n)))
+            .collect();
+        let kept_years: BTreeSet<i32> = kept.iter().map(year).collect();
+        let expected: BTreeSet<i32> = all_years.difference(&BOOM_YEARS.into()).copied().collect();
+        assert_eq!(kept_years, expected);
+
+        let boom = Variation {
+            drop_years: &BOOM_YEARS,
+            leave_out: None,
+        };
+        let (report, summary) = run_config(5, 6, &inputs, &boom, 200).unwrap();
+        // scored and traded on the kept nowcasts against the full panel: training and actuals
+        // still see the boom years
+        assert_eq!(report, evaluate::evaluate(&kept, &rows).unwrap());
+        let book = backtest::trades(&kept, &rows, &inputs.prices);
+        assert!(!book.is_empty());
+        assert_eq!(summary, backtest::summarize(&book, 200, 0));
+        let n_dl = kept.iter().filter(|n| n.model == "dl").count();
+        assert_eq!(report["revenue"]["models"]["dl"]["pooled"]["n"], n_dl);
+    }
+
+    #[test]
+    fn leave_out_removes_carrier_from_panel_and_prices() {
+        let inputs = inputs();
+        let out = Variation {
+            drop_years: &[],
+            leave_out: Some("maersk"),
+        };
+        let (report, summary) = run_config(5, 6, &inputs, &out, 200).unwrap();
+        let scored: Vec<&String> = report["revenue"]["models"]["dl"]["carriers"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect();
+        assert_eq!(scored, ["cosco", "zim"]);
+
+        let mut rows = panel::build(5, 6, &inputs);
+        rows.retain(|r| r.carrier != "maersk");
+        let book = |prices: &[Price]| {
+            backtest::summarize(&backtest::trades(&nowcasts(&rows), &rows, prices), 200, 0)
+        };
+        let mut prices = inputs.prices.clone();
+        prices.retain(|p| p.carrier != "maersk");
+        assert_eq!(summary, book(&prices));
+        // maersk as a benchmark peer would have moved the result
+        assert_ne!(summary, book(&inputs.prices));
+    }
+
+    #[test]
+    fn check_headline_errs_on_mismatch() {
+        let entry = json!({
+            "n_trades": 86,
+            "hit_rate": 0.5,
+            "mean_net_ret": 0.004,
+            "t_stat_net_ret": 0.49,
+            "revenue_mape": {"dl": 10.0},
+            "rate_mape": {"dl": 8.0},
+            "dm_p_dl_vs_naive": 0.1,
+            "dm_p_dl_vs_seasonal": 0.2,
+        });
+        let accuracy = json!({
+            "revenue": {
+                "models": {"dl": {"pooled": {"mape": 10.0}}},
+                "dm": {"naive": {"pooled": {"p_value": 0.1}}, "seasonal": {"pooled": {"p_value": 0.2}}},
+            },
+            "rate_per_teu": {"models": {"dl": {"pooled": {"mape": 8.0}}}},
+        });
+        let mut summary = json!({
+            "n_trades": 86,
+            "hit_rate": {"value": 0.5},
+            "mean_net_ret": {"value": 0.004 * (1.0 + 1e-7)},
+            "t_stat_net_ret": {"value": 0.49},
+        });
+        check_headline(&entry, &accuracy, &summary).unwrap();
+        summary["hit_rate"]["value"] = json!(0.51);
+        let err = check_headline(&entry, &accuracy, &summary).unwrap_err();
+        assert!(err.contains("hit_rate"), "{err}");
+    }
+}
