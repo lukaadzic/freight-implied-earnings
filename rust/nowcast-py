@@ -1,0 +1,3 @@
+#!/bin/sh
+# The Python original, as the reference the Rust build is replayed against.
+exec "$(dirname "$0")/../.venv/bin/python" -m nowcast "$@"

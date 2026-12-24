@@ -1,0 +1,10 @@
+{"name":"panel","args":["panel"],"remove":["research/data/derived/panel.csv"]}
+{"name":"model","args":["model"],"remove":["research/data/derived/nowcasts.csv"]}
+{"name":"evaluate","args":["evaluate"],"remove":["research/data/derived/accuracy.json"]}
+{"name":"backtest","args":["backtest"],"remove":["research/data/derived/backtest.csv","research/data/derived/backtest_summary.json"]}
+{"name":"robustness","args":["robustness"],"remove":["research/data/derived/robustness.json"]}
+{"name":"mechanism","args":["mechanism"],"remove":["research/data/derived/mechanism.json"]}
+{"name":"figures","args":["figures"]}
+{"name":"export","args":["export"]}
+{"name":"no-stage","args":[]}
+{"name":"bad-stage","args":["nope"]}
