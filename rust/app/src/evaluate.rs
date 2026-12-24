@@ -166,3 +166,143 @@ pub fn sample(nowcasts: &[Nowcast]) -> Value {
         "note": "out of sample, expanding window",
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ACTUAL_RATE: f64 = 100.0;
+
+    type Models = [(&'static str, [f64; 4]); 3];
+
+    /// Predicted rate per quarter per model, against an actual of 100, so the absolute errors
+    /// can be read off: a dl 1, 1, 4, 2; a naive 2, 4, 2, 4; b dl 1, 1, 1, 3; b naive 4, 2, 3, 1.
+    const PREDS: [(&str, f64, Models); 2] = [
+        (
+            "a",
+            1.0,
+            [
+                ("dl", [101.0, 99.0, 104.0, 98.0]),
+                ("naive", [102.0, 96.0, 102.0, 104.0]),
+                ("seasonal", [103.0, 101.0, 99.0, 95.0]),
+            ],
+        ),
+        (
+            "b",
+            2.0,
+            [
+                ("dl", [101.0, 99.0, 101.0, 103.0]),
+                ("naive", [104.0, 102.0, 103.0, 101.0]),
+                ("seasonal", [101.0, 99.0, 101.0, 103.0]),
+            ],
+        ),
+    ];
+
+    fn quarters() -> [Date; 4] {
+        [
+            Date::from_ymd(2020, 3, 31),
+            Date::from_ymd(2020, 6, 30),
+            Date::from_ymd(2020, 9, 30),
+            Date::from_ymd(2020, 12, 31),
+        ]
+    }
+
+    fn make_inputs(carriers: &[&str]) -> (Vec<Nowcast>, Vec<PanelRow>) {
+        let (mut nowcasts, mut actuals) = (Vec::new(), Vec::new());
+        for &(c, volume, models) in PREDS.iter().filter(|p| carriers.contains(&p.0)) {
+            for (i, q) in quarters().into_iter().enumerate() {
+                actuals.push(PanelRow {
+                    carrier: c.into(),
+                    fiscal_period_end: q,
+                    report_date: q,
+                    cutoff_date: q,
+                    rate_per_teu_usd: ACTUAL_RATE,
+                    revenue_usd: ACTUAL_RATE * volume,
+                    volume_teu: volume,
+                    freight_lags: Vec::new(),
+                });
+                for (model, rates) in models {
+                    nowcasts.push(Nowcast {
+                        carrier: c.into(),
+                        fiscal_period_end: q,
+                        cutoff_date: Date(q.0 + 30),
+                        model,
+                        revenue_pred_usd: rates[i] * volume,
+                        rate_per_teu_pred_usd: rates[i],
+                    });
+                }
+            }
+        }
+        (nowcasts, actuals)
+    }
+
+    fn report(carriers: &[&str]) -> Value {
+        let (nowcasts, actuals) = make_inputs(carriers);
+        evaluate(&nowcasts, &actuals).unwrap()
+    }
+
+    fn assert_errors(v: &Value, n: u64, mae: f64, mape: f64) {
+        assert_eq!(v["n"], n, "{v}");
+        assert!((v["mae"].as_f64().unwrap() - mae).abs() < 1e-9, "{v}");
+        assert!((v["mape"].as_f64().unwrap() - mape).abs() < 1e-9, "{v}");
+    }
+
+    fn approx(v: &Value, expected: f64, tol: f64) -> bool {
+        (v.as_f64().unwrap() - expected).abs() <= tol
+    }
+
+    #[test]
+    fn mae_and_mape_pooled_and_per_carrier() {
+        let result = &report(&["a", "b"])["rate_per_teu"]["models"];
+        assert_errors(&result["dl"]["carriers"]["a"], 4, 2.0, 2.0);
+        assert_errors(&result["dl"]["carriers"]["b"], 4, 1.5, 1.5);
+        assert_errors(&result["dl"]["pooled"], 8, 1.75, 1.75);
+        assert_errors(&result["naive"]["carriers"]["a"], 4, 3.0, 3.0);
+    }
+
+    #[test]
+    fn revenue_target_uses_revenue_units() {
+        let result = &report(&["a", "b"])["revenue"]["models"]["dl"];
+        // carrier b has volume 2, so its revenue errors are double its rate errors
+        assert_errors(&result["carriers"]["a"], 4, 2.0, 2.0);
+        assert_errors(&result["carriers"]["b"], 4, 3.0, 1.5);
+        assert_errors(&result["pooled"], 8, 2.5, 1.75);
+    }
+
+    #[test]
+    fn beat_share_is_strict_and_counts_carrier_quarters() {
+        let shares = &report(&["a"])["rate_per_teu"]["beat_share"];
+        // dl - naive = -1, -3, 2, -2 -> 3 of 4; dl - seasonal = -2, 0, 3, -3 -> a tie is no win
+        assert_eq!(shares["naive"], json!({"share": 0.75, "n": 4}));
+        assert_eq!(shares["seasonal"], json!({"share": 0.5, "n": 4}));
+    }
+
+    #[test]
+    fn dm_by_hand_with_hln_factor() {
+        let dm = &report(&["a"])["rate_per_teu"]["dm"]["naive"]["carriers"]["a"];
+        // d = -1, -3, 2, -2: mean -1, sample variance 14/3, n = 4.
+        // DM = -1 / sqrt((14/3) / 4) = -0.92582; HLN factor sqrt(3/4) -> -0.80178
+        assert_eq!(dm["n"], 4);
+        assert_eq!(dm["mean_diff"], -1.0);
+        assert!(approx(&dm["dm_stat"], -(18.0f64 / 7.0).sqrt() / 2.0, 1e-12));
+        assert!(approx(&dm["p_value"], 0.48131, 1e-5)); // two-sided t, 3 df
+    }
+
+    #[test]
+    fn pooled_dm_averages_carriers_per_quarter_first() {
+        let dm = &report(&["a", "b"])["rate_per_teu"]["dm"]["naive"]["pooled"];
+        // a: d = -1, -3, 2, -2; b: d = -3, -1, -2, 2 -> quarterly means -2, -2, 0, 0.
+        // n is 4 quarters, not 8 rows; sample variance 4/3; DM = -1 / sqrt(1/3) * sqrt(3/4) = -1.5
+        assert_eq!(dm["n"], 4);
+        assert_eq!(dm["mean_diff"], -1.0);
+        assert!(approx(&dm["dm_stat"], -1.5, 1e-12));
+        assert!(approx(&dm["p_value"], 0.23058, 1e-5));
+    }
+
+    #[test]
+    fn missing_actual_raises() {
+        let (nowcasts, actuals) = make_inputs(&["a", "b"]);
+        let err = evaluate(&nowcasts, &actuals[1..]).err().unwrap();
+        assert!(err.contains("without actuals"), "{err}");
+    }
+}
