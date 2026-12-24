@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from nowcast import config
+from nowcast import config, tables
 from nowcast.panel import build_panel
 from nowcast.schemas import validate_nowcasts
 
@@ -94,6 +94,5 @@ if __name__ == "__main__":
     nowcasts = fit_predict(panel, config.MIN_TRAIN_QUARTERS).sort_values(
         ["carrier", "fiscal_period_end", "model"]
     )
-    config.DERIVED_DIR.mkdir(parents=True, exist_ok=True)
-    nowcasts.to_parquet(config.DERIVED_DIR / "nowcasts.parquet", index=False)
+    tables.write(nowcasts, "nowcasts")
     print(nowcasts.groupby(["model", "carrier"]).size().unstack("model"))

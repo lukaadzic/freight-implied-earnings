@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from nowcast import config
+from nowcast import config, tables
 from nowcast.panel import build_panel
 from nowcast.schemas import validate_nowcasts
 
@@ -70,7 +70,7 @@ def evaluate(nowcasts: pd.DataFrame, actuals: pd.DataFrame) -> dict:
 
 
 if __name__ == "__main__":
-    nowcasts = pd.read_parquet(config.DERIVED_DIR / "nowcasts.parquet")
+    nowcasts = tables.read("nowcasts")
     panel = build_panel(config.CUTOFF_DAYS, config.MAX_LAG_PERIODS)
     report = evaluate(nowcasts, panel)
     quarters = nowcasts["fiscal_period_end"]

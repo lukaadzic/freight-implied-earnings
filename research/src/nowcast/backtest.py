@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from nowcast import config, market
+from nowcast import config, market, tables
 from nowcast.panel import build_panel
 from nowcast.schemas import validate_backtest
 
@@ -130,9 +130,9 @@ def summarize(book: pd.DataFrame, n_boot: int = 10_000, seed: int = 0) -> dict:
 if __name__ == "__main__":
     raw = Path("research/data/raw")
     panel = build_panel(config.CUTOFF_DAYS, config.MAX_LAG_PERIODS)
-    nowcasts = pd.read_parquet(config.DERIVED_DIR / "nowcasts.parquet")
+    nowcasts = tables.read("nowcasts")
     book = trades(nowcasts, panel, market.load_prices(raw, market.load_fx(raw)))
-    book.to_parquet(config.DERIVED_DIR / "backtest.parquet", index=False)
+    tables.write(book, "backtest")
     summary = json.dumps(summarize(book), indent=2, sort_keys=True)
     (config.DERIVED_DIR / "backtest_summary.json").write_text(summary + "\n")
     print(summary)

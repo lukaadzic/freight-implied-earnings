@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from nowcast import config
+from nowcast import config, tables
 from nowcast import freight as freight_data
 from nowcast.evaluate import KEYS, evaluate
 from nowcast.model import GROUP, _information_set, _ridge_predict
@@ -188,10 +188,10 @@ def rematch(panel: pd.DataFrame, headline: pd.DataFrame) -> dict:
 
 
 if __name__ == "__main__":
-    panel = pd.read_parquet(config.DERIVED_DIR / "panel.parquet")
+    panel = tables.read("panel")
     freight = freight_data.load_freight()
     series = quarterly_series(panel, freight)
-    headline = pd.read_parquet(config.DERIVED_DIR / "nowcasts.parquet")
+    headline = tables.read("nowcasts")
     out = {
         "freight_by_quarter": freight_by_quarter(freight),
         "lead_lag": {

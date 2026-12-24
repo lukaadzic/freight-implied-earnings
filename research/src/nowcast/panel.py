@@ -91,9 +91,8 @@ def trading_cutoff(rows: pd.DataFrame, cutoff_days: int, prices: pd.DataFrame) -
 
 
 if __name__ == "__main__":
-    from nowcast import config
+    from nowcast import config, tables
 
     panel = build_panel(config.CUTOFF_DAYS, config.MAX_LAG_PERIODS)
-    config.DERIVED_DIR.mkdir(parents=True, exist_ok=True)
-    panel.to_parquet(config.DERIVED_DIR / "panel.parquet", index=False)
+    tables.write(panel, "panel")
     print(f"{len(panel)} rows")

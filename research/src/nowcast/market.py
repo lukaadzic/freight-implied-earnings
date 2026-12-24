@@ -118,7 +118,7 @@ def _read_symbol(raw_dir: Path, symbol: str) -> pd.DataFrame:
 def load_prices(
     raw_dir: Path, fx: pd.DataFrame, listings: dict[str, tuple[str, str]] | None = None
 ) -> pd.DataFrame:
-    """Adjusted closes in USD, matching the `prices.parquet` contract.
+    """Adjusted closes in USD, matching the prices contract in schemas.py.
 
     Each close uses the same-day FX rate. A day with no rate takes the most recent earlier one,
     never a later one, so it is not lookahead. Days with no close are absent, not filled.
