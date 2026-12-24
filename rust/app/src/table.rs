@@ -56,3 +56,25 @@ fn quote(cell: &str) -> String {
         cell.to_string()
     }
 }
+
+/// One row of a derived CSV, keyed by column name.
+pub type Row = std::collections::HashMap<String, String>;
+
+pub fn read(name: &str) -> Result<Vec<Row>> {
+    let path = Path::new(DERIVED_DIR).join(format!("{name}.csv"));
+    let err = |e: csv::Error| format!("{}: {e}", path.display());
+    let mut reader = csv::Reader::from_path(&path).map_err(err)?;
+    reader.deserialize().map(|r| r.map_err(err)).collect()
+}
+
+pub fn cell<T: std::str::FromStr>(row: &Row, column: &str) -> Result<T> {
+    row.get(column)
+        .and_then(|v| v.parse().ok())
+        .ok_or_else(|| format!("bad or missing {column} in {row:?}"))
+}
+
+pub fn date(row: &Row, column: &str) -> Result<crate::date::Date> {
+    row.get(column)
+        .and_then(|v| crate::date::Date::parse(v))
+        .ok_or_else(|| format!("bad or missing {column} in {row:?}"))
+}

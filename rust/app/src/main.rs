@@ -5,6 +5,7 @@ mod data;
 mod date;
 mod evaluate;
 mod export;
+mod figures;
 mod json;
 mod mechanism;
 mod model;

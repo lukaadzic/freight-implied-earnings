@@ -39,29 +39,9 @@ fn read_json(name: &str) -> Result<Value> {
     }
 }
 
-/// A derived CSV as rows keyed by column name.
-fn read_csv(name: &str) -> Result<Vec<HashMap<String, String>>> {
-    let path = Path::new(table::DERIVED_DIR).join(format!("{name}.csv"));
-    let err = |e: csv::Error| format!("{}: {e}", path.display());
-    let mut reader = csv::Reader::from_path(&path).map_err(err)?;
-    reader.deserialize().map(|r| r.map_err(err)).collect()
-}
-
-fn cell<T: std::str::FromStr>(row: &HashMap<String, String>, column: &str) -> Result<T> {
-    row.get(column)
-        .and_then(|v| v.parse().ok())
-        .ok_or_else(|| format!("bad or missing {column} in {row:?}"))
-}
-
-fn date(row: &HashMap<String, String>, column: &str) -> Result<Date> {
-    row.get(column)
-        .and_then(|v| Date::parse(v))
-        .ok_or_else(|| format!("bad or missing {column} in {row:?}"))
-}
-
 fn carrier_block(
     carrier: &str,
-    panel: &[HashMap<String, String>],
+    panel: &[table::Row],
     nowcasts: &[model::Nowcast],
 ) -> Result<Value> {
     let mut actual = Vec::new();
@@ -70,9 +50,9 @@ fn carrier_block(
         .filter(|r| r.get("carrier").is_some_and(|c| c == carrier))
     {
         actual.push((
-            date(row, "fiscal_period_end")?,
-            cell::<f64>(row, "revenue_usd")?,
-            cell::<f64>(row, "rate_per_teu_usd")?,
+            table::date(row, "fiscal_period_end")?,
+            table::cell::<f64>(row, "revenue_usd")?,
+            table::cell::<f64>(row, "rate_per_teu_usd")?,
         ));
     }
     actual.sort_by_key(|a| a.0);
@@ -107,9 +87,9 @@ fn carrier_block(
 }
 
 pub fn run() -> Result<()> {
-    let panel = read_csv("panel")?;
+    let panel = table::read("panel")?;
     let nowcasts = model::read_table()?;
-    let book = read_csv("backtest")?;
+    let book = table::read("backtest")?;
     let accuracy = read_json("accuracy.json")?;
     let mut carriers: Vec<&str> = nowcasts.iter().map(|n| n.carrier.as_str()).collect();
     carriers.sort();
@@ -120,11 +100,11 @@ pub fn run() -> Result<()> {
         .collect::<Result<_>>()?;
     let entries = book
         .iter()
-        .map(|r| date(r, "entry_date"))
+        .map(|r| table::date(r, "entry_date"))
         .collect::<Result<Vec<_>>>()?;
     let exits = book
         .iter()
-        .map(|r| date(r, "exit_date"))
+        .map(|r| table::date(r, "exit_date"))
         .collect::<Result<Vec<_>>>()?;
     let mut backtest = read_json("backtest_summary.json")?;
     backtest["first_entry"] = json!(entries.iter().min().map(Date::to_string));
