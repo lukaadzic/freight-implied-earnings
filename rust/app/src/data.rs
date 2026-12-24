@@ -76,10 +76,11 @@ pub fn load_fx(raw: &Path) -> Result<Vec<Fx>> {
 pub struct Price {
     pub carrier: &'static str,
     pub date: Date,
+    pub adj_close_usd: f64,
 }
 
-/// The days each listing has a close it can price in USD: the same-day FX rate, else the most
-/// recent earlier one, never a later one. Days with no close are absent, not filled.
+/// Adjusted closes in USD. Each close uses the same-day FX rate, else the most recent earlier one,
+/// never a later one, so it is not lookahead. Days with no close are absent, not filled.
 pub fn load_prices(raw: &Path, fx: &[Fx]) -> Result<Vec<Price>> {
     let mut out = Vec::new();
     for (carrier, symbol, currency) in LISTINGS {
@@ -92,24 +93,38 @@ pub fn load_prices(raw: &Path, fx: &[Fx]) -> Result<Vec<Price>> {
         let closes = result["indicators"]["adjclose"][0]["adjclose"]
             .as_array()
             .ok_or_else(bad)?;
-        let mut days: Vec<Date> = Vec::new();
+        let mut days: Vec<(Date, f64)> = Vec::new();
         for (stamp, close) in stamps.iter().zip(closes) {
-            if close.as_f64().is_none() {
+            let Some(close) = close.as_f64() else {
                 continue;
-            }
-            days.push(Date::from_unix(stamp.as_i64().ok_or_else(bad)?, offset));
+            };
+            days.push((
+                Date::from_unix(stamp.as_i64().ok_or_else(bad)?, offset),
+                close,
+            ));
         }
-        days.sort();
-        let first_rate = fx
+        days.sort_by_key(|d| d.0);
+        let mut rates: Vec<(Date, f64)> = fx
             .iter()
             .filter(|r| r.currency == currency)
-            .map(|r| r.date)
-            .min();
-        for date in days {
-            // pandas merge_asof, direction backward: a rate dated on or before the close
-            if currency == "USD" || first_rate.is_some_and(|d| d <= date) {
-                out.push(Price { carrier, date });
-            }
+            .map(|r| (r.date, r.usd_per_unit))
+            .collect();
+        rates.sort_by_key(|r| r.0);
+        for (date, close) in days {
+            // pandas merge_asof, direction backward: the last rate dated on or before the close
+            let rate = if currency == "USD" {
+                1.0
+            } else {
+                match rates.partition_point(|r| r.0 <= date) {
+                    0 => continue,
+                    i => rates[i - 1].1,
+                }
+            };
+            out.push(Price {
+                carrier,
+                date,
+                adj_close_usd: close * rate,
+            });
         }
     }
     out.sort_by(|a, b| (a.carrier, a.date).cmp(&(b.carrier, b.date)));

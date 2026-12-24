@@ -1,3 +1,4 @@
+mod backtest;
 mod cli;
 mod config;
 mod data;
@@ -6,8 +7,10 @@ mod evaluate;
 mod json;
 mod model;
 mod num;
+mod ols;
 mod original;
 mod panel;
+mod rng;
 mod stats;
 mod table;
 mod units;
