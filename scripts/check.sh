@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks that must pass before a PR: ruff, pytest, dashboard typecheck + build.
+# Checks that must pass before a PR: rustfmt, clippy, cargo test, dashboard typecheck + build.
 cd "$(dirname "$0")/.." || exit 1
 
 failed=()
@@ -8,11 +8,8 @@ run() {
   if ! eval "$2"; then failed+=("$1"); fi
 }
 
-uv sync --locked --quiet || { echo "uv sync failed"; exit 1; }
-
-run "ruff check" "uv run ruff check ."
-run "ruff format" "uv run ruff format --check ."
-run "pytest" "uv run pytest -q"
+run "lint" "make lint"
+run "test" "make test"
 
 if command -v bun > /dev/null; then
   run "dashboard build" "(cd dashboard && { [ -d node_modules ] || bun install --frozen-lockfile; } && bun run build)"
