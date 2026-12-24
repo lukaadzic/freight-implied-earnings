@@ -11,7 +11,6 @@ mod mechanism;
 mod model;
 mod num;
 mod ols;
-mod original;
 mod panel;
 mod rng;
 mod robustness;
@@ -19,19 +18,11 @@ mod stats;
 mod table;
 mod units;
 
-use std::ffi::OsString;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    original::report_fallbacks();
-    let argv: Vec<OsString> = std::env::args_os().collect();
-    if std::env::var_os("RUST_ANYTHING_MODE").is_none_or(|mode| mode != "old")
-        && let Ok(matches) = cli::command().try_get_matches_from(&argv)
-    {
-        let (command, sub) = matches.subcommand().unwrap_or((cli::ROOT, &matches));
-        if let Some(code) = units::dispatch(command, sub) {
-            return code;
-        }
-    }
-    original::run(&argv[1..])
+    // the parser takes any argv; if it still refuses one, the root answers it with the usage line
+    let matches = cli::command().try_get_matches().unwrap_or_default();
+    let (command, sub) = matches.subcommand().unwrap_or((cli::ROOT, &matches));
+    units::dispatch(command, sub)
 }

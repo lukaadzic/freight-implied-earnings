@@ -1,5 +1,6 @@
-//! The stages Rust answers. Anything not matched here runs the Python original.
+//! The pipeline stages, one per subcommand.
 
+use std::ffi::OsString;
 use std::process::ExitCode;
 
 use clap::ArgMatches;
@@ -10,8 +11,16 @@ use crate::{
     backtest, config, evaluate, export, figures, json, mechanism, model, panel, robustness, table,
 };
 
-pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
+const USAGE: &str =
+    "usage: nowcast {panel,model,evaluate,backtest,robustness,mechanism,figures,export,freight}";
+
+pub fn dispatch(command: &str, matches: &ArgMatches) -> ExitCode {
+    // one stage and nothing after it, the way the Python entry point took its argv
+    let extra = matches
+        .get_many::<OsString>("args")
+        .is_some_and(|mut a| a.next().is_some());
     let run: fn() -> Result<()> = match command {
+        _ if extra => usage,
         "panel" => run_panel,
         "model" => run_model,
         "evaluate" => run_evaluate,
@@ -21,15 +30,19 @@ pub fn dispatch(command: &str, _matches: &ArgMatches) -> Option<ExitCode> {
         "export" => export::run,
         "figures" => figures::run,
         "freight" => run_freight,
-        _ => return None,
+        _ => usage,
     };
-    Some(match run() {
+    match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("{message}");
             ExitCode::FAILURE
         }
-    })
+    }
+}
+
+fn usage() -> Result<()> {
+    Err(USAGE.to_string())
 }
 
 fn run_panel() -> Result<()> {

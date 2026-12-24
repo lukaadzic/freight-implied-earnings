@@ -2,7 +2,7 @@
   "schema": "rust-anything-cases/1",
   "cases": {
     "backtest": {
-      "digest": "e22e7a17b2b978c2584c0bafd38f2319057eee0be2bad1937c922bf01fcbb92e",
+      "digest": "f599b13e863fb5b0c1b826f8d6221d4ebbd297cc2b09db3d34d1fd185a2291dc",
       "wild": []
     },
     "bad-stage": {
@@ -10,7 +10,7 @@
       "wild": []
     },
     "evaluate": {
-      "digest": "b54c0b5b38478396cfa24b40c743536b0b61ae75c183f859258721d79b7ade12",
+      "digest": "3504b0457e02697140b1ea47acc754aecd63f8818249c5f6b97c488f57eeb6c9",
       "wild": []
     },
     "export": {
@@ -18,15 +18,19 @@
       "wild": []
     },
     "figures": {
-      "digest": "86cfcc793ed834c8891eb221b7e04d75ccc742c020c2d4dee65413075b33fb57",
+      "digest": "07a0576b264177a674b1aff5efaf6391cb874aa7b5f4d4515922c8b8a45a2c81",
+      "wild": []
+    },
+    "freight": {
+      "digest": "7fbe963cff887e276495c98b24262c573f5d3aa2325715859f1e878e734f963b",
       "wild": []
     },
     "mechanism": {
-      "digest": "950cc08dabc75471832ebadacc48d0ee8349ef8391b4452d83d5e42f4860d6b3",
+      "digest": "03aed78cd38660ec036382a98e72da966a35f87ba4ea4704501db8c8a1dabe04",
       "wild": []
     },
     "model": {
-      "digest": "9b8fbe46900402db004e5f005479f98e098a64bf564d9b6809791297643382bf",
+      "digest": "4398744343b466a7123497ea02f3baea9df9a67e5bf57f885bc603c715fcc4c7",
       "wild": []
     },
     "no-stage": {
@@ -38,7 +42,7 @@
       "wild": []
     },
     "robustness": {
-      "digest": "960cec1e84c93d29a451f4c46cb4051f117310d04e256d10dde0194ddfb011a3",
+      "digest": "74a713e441424de72a245aedd9b1957cdfe9d1d21c5fa6fad47a91fb2fe3b69c",
       "wild": []
     }
   }
